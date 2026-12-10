@@ -15,17 +15,22 @@ import com.suncitypolyclinicsa.app.data.BookingKind
 import com.suncitypolyclinicsa.app.data.BookingStatus
 import com.suncitypolyclinicsa.app.data.ChatMessage
 import com.suncitypolyclinicsa.app.data.ClinicData
+import com.suncitypolyclinicsa.app.data.DayPart
+import com.suncitypolyclinicsa.app.data.Doctor
 import com.suncitypolyclinicsa.app.data.FamilyMember
+import com.suncitypolyclinicsa.app.data.FoodRule
 import com.suncitypolyclinicsa.app.data.LabReport
 import com.suncitypolyclinicsa.app.data.LocalStore
 import com.suncitypolyclinicsa.app.data.ReportStatus
 import com.suncitypolyclinicsa.app.data.Role
+import com.suncitypolyclinicsa.app.data.SampleCollectionRequest
 import com.suncitypolyclinicsa.app.data.UserProfile
 import com.suncitypolyclinicsa.app.data.isFirebaseConfigured
 import com.suncitypolyclinicsa.app.i18n.I18n
 import com.suncitypolyclinicsa.app.i18n.Language
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -60,6 +65,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var chatMessages = mutableStateListOf<ChatMessage>()
         private set
 
+    // v2: Owner Demo mode — hides "Sample"/"Demo" labels from the owner's
+    // eyes (the data inside is still demo; রোকন knows). Default ON for the
+    // owner demo; the Settings screen always shows the toggle + note.
+    var ownerDemo by mutableStateOf(true)
+        private set
+    val hideSampleLabels: Boolean get() = isDemoMode && ownerDemo
+
+    // v2 §5.2: home sample collection requests (requests only, never bookings)
+    var sampleRequests = mutableStateListOf<SampleCollectionRequest>()
+        private set
+
+    // v2 §5.3: report-ready notices (report ids released by the admin in demo)
+    var reportNotices = mutableStateListOf<String>()
+        private set
+
+    // v2 §5.2: admin can switch home sample collection requests off (UI only)
+    var homeSampleEnabled by mutableStateOf(true)
+
     var booted by mutableStateOf(false)
         private set
 
@@ -76,6 +99,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             store.getLanguage()?.let { code ->
                 language = Language.entries.firstOrNull { it.code == code } ?: Language.ARABIC
             }
+            store.getOwnerDemo()?.let { ownerDemo = it }
             profile = store.loadProfile()
             bookings.addAll(store.loadBookings())
             family.addAll(store.loadFamily())
@@ -143,12 +167,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { store.saveBookings(bookings) }
     }
 
+    fun setOwnerDemo(on: Boolean) {
+        ownerDemo = on
+        viewModelScope.launch { store.saveOwnerDemo(on) }
+    }
+
     fun cancelBooking(id: String) {
         val idx = bookings.indexOfFirst { it.id == id }
         if (idx >= 0) {
             bookings[idx] = bookings[idx].copy(status = BookingStatus.CANCELLED)
             viewModelScope.launch { store.saveBookings(bookings) }
         }
+    }
+
+    /** v2 §3.6: move a CONFIRMED booking to a new date/time (status stays). */
+    fun rescheduleBooking(id: String, date: LocalDate, time: String) {
+        val idx = bookings.indexOfFirst { it.id == id }
+        if (idx >= 0 && bookings[idx].status == BookingStatus.CONFIRMED) {
+            bookings[idx] = bookings[idx].copy(date = date.toString(), time = time)
+            viewModelScope.launch { store.saveBookings(bookings) }
+        }
+    }
+
+    /** v2 §5.2: file a home sample collection REQUEST (not a booking). */
+    fun requestSampleCollection(req: SampleCollectionRequest) {
+        sampleRequests.add(0, req)
     }
 
     fun addFamilyMember(member: FamilyMember) {
@@ -158,7 +201,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun releaseReport(id: String) {
         val idx = reports.indexOfFirst { it.id == id }
-        if (idx >= 0) reports[idx] = reports[idx].copy(status = ReportStatus.RELEASED)
+        if (idx >= 0) {
+            reports[idx] = reports[idx].copy(status = ReportStatus.RELEASED)
+            // v2 §5.3: the patient sees an in-app "your report is ready" notice.
+            if (id !in reportNotices) reportNotices.add(id)
+        }
     }
 
     fun decideApproval(id: String, approved: Boolean) {
@@ -197,54 +244,391 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } catch (_: Exception) { "" }
     }
 
-    // ---- AI assistant: rule-based sample answers (general guidance only —
-    //      never a diagnosis; diagnostic AI needs SFDA assessment). ----
+    // ---- AI Doctor (v2 §6): rule-based answers built ONLY from ClinicData
+    //      and verified clinic facts. Never a diagnosis, never treatment
+    //      advice, never a guessed dose. Unknown question -> clinic number.
     fun sendChat(text: String) {
         chatMessages.add(ChatMessage(fromUser = true, text = text))
         chatMessages.add(ChatMessage(fromUser = false, text = answerFor(text)))
     }
 
+    private fun pkgName(pkg: com.suncitypolyclinicsa.app.data.HealthPackage): String = when (language) {
+        Language.ARABIC -> pkg.nameAr
+        Language.BENGALI -> pkg.nameBn
+        else -> pkg.nameEn
+    }
+
+    private fun doctorDutyLine(d: Doctor): String {
+        val off = if (d.offDay.isNotEmpty()) " • ${s("offDay")}: ${d.offDay}" else ""
+        val leave = if (!d.onDuty) " • ${s("onLeave")}" else ""
+        return "${d.name} — ${s("duty")}: ${d.dutyStart} – ${d.dutyEnd}$off$leave"
+    }
+
+    /** Word/phrase matcher: single words match whole words only (so the
+     *  Arabic greeting "السلام عليكم" does not match the doctor "علي"). */
+    private fun matches(q: String, kw: String): Boolean {
+        return if (' ' in kw) kw in q
+        else q.split(' ', '،', '؟', '?', '.', ',', '!', '۔', '।').any { it == kw }
+    }
+
+    private fun has(q: String, vararg kws: String): Boolean = kws.any { matches(q, it) }
+
+    private val doctorNameKeywords = mapOf(
+        "d01" to listOf("mujibur", "rahman", "মুজিবুর", "مجيب"),
+        "d02" to listOf("anwarul", "আনোয়ারুল", "أنوار"),
+        "d03" to listOf("tariq", "তারিক", "طارق"),
+        "d04" to listOf("mahmudul", "মাহমুদুল", "محمود"),
+        "d05" to listOf("imran ahmad", "imran", "ahmad", "ইমরান আহমদ", "ইমরান", "أحمد"),
+        "d06" to listOf("shafqat", "ali", "শাফকাত", "شفقت"),
+        "d07" to listOf("ansary", "আনসারি", "أنصاري"),
+        "d08" to listOf("afroza khanum", "afroza", "khanum", "আফরোজা খানম", "আফরোজা", "أفروزا"),
+        "d09" to listOf("afroza ahmed", "আফরোজা আহমেদ", "أفروزا"),
+        "d10" to listOf("zeb", "জেব", "زيب"),
+        "d11" to listOf("shahanoor", "শাহানুর", "شهانور"),
+        "d12" to listOf("sidra", "সিদরা", "سدرة"),
+        "d13" to listOf("ilyas", "ইলিয়াস", "إلياس"),
+        "d14" to listOf("ijaz", "ইজাজ", "إعجاز"),
+        "d15" to listOf("imran khan", "ইমরান খান", "عمران"),
+        "d16" to listOf("sher", "rafiq", "শের", "شير"),
+        "d17" to listOf("raja", "ahmed", "রাজা", "راجا"),
+        "d18" to listOf("mousumi", "মৌসুমী", "موسومي")
+    )
+
     private fun answerFor(text: String): String {
         val q = text.lowercase()
-        val en = language == Language.ENGLISH
         val bn = language == Language.BENGALI
+        val en = language == Language.ENGLISH
         fun pick(ar: String, enT: String, bnT: String) = when {
             bn -> bnT; en -> enT; else -> ar
         }
-        return when {
-            "book" in q || "حجز" in q || "موعد" in q || "বুক" in q || "অ্যাপয়েন্টমেন্ট" in q ->
-                pick("يمكنك حجز موعد من تبويب «الأطباء»: اختر الطبيب ثم التاريخ والوقت، وستحصل على رقم دور مباشرة.",
-                    "You can book from the Doctors tab: pick a doctor, then a date and time, and you will get a token number straight away.",
-                    "ডাক্তার ট্যাব থেকে বুক করতে পারেন: ডাক্তার বেছে নিন, তারপর তারিখ ও সময় — সাথে সাথেই টোকেন নম্বর পাবেন।")
-            "report" in q || "تقرير" in q || "مختبر" in q || "রিপোর্ট" in q || "ল্যাব" in q ->
-                pick("تقارير المختبر والأشعة موجودة في تبويب «التقارير» مع شرح مبسّط ورمز تحقق. عند صدور نتيجة جديدة سنعلمك.",
-                    "Lab and radiology reports are in the Reports tab, with a plain-language explanation and a verification code. We will notify you when a new result is released.",
-                    "ল্যাব ও রেডিওলজি রিপোর্ট রিপোর্ট ট্যাবে আছে — সহজ ব্যাখ্যা আর যাচাইকরণ কোডসহ। নতুন রেজাল্ট এলে জানিয়ে দেওয়া হবে।")
-            "insurance" in q || "تأمين" in q || "ইন্স্যুরেন্স" in q || "বীমা" in q ->
-                pick("نقبل أكثر من ٢٥ خطة تأمين، منها بوبا والتعاونية وشيلد. يمكنك إضافة بطاقة التأمين من المحفظة ومتابعة حالة الموافقة.",
-                    "We accept 25+ insurance plans, including Bupa, Tawuniya and Arabian Shield. Add your insurance card in the Wallet and follow the approval status there.",
-                    "আমরা ২৫টির বেশি ইন্স্যুরেন্স প্ল্যান নিই — বুপা, তাউনিয়া, অ্যারাবিয়ান শিল্ডসহ। ওয়ালেটে কার্ড যোগ করুন, অ্যাপ্রুভালের অবস্থা ওখানেই দেখতে পাবেন।")
-            "emergency" in q || "طوارئ" in q || "إسعاف" in q || "জরুরি" in q || "অ্যাম্বুলেন্স" in q ->
-                pick("للطوارئ اتصل الآن على ٠٥٥٨٨٥١٠٠٣، أو على العيادة ٠٥٣٤٥٣٤٨٠٨. زر الطوارئ في الصفحة الرئيسية يتصل مباشرة.",
-                    "For emergencies call 055 885 1003 now, or the clinic on 053 453 4808. The emergency button on the home screen calls directly.",
-                    "জরুরি হলে এখনই 055 885 1003 নম্বরে কল করুন, অথবা ক্লিনিকে 053 453 4808। হোম স্ক্রিনের জরুরি বোতাম সরাসরি কল করে।")
-            "package" in q || "باقة" in q || "فحص شامل" in q || "প্যাকেজ" in q || "চেকআপ" in q ->
-                pick("باقاتنا تشمل الفحص الشامل وفحص السكري والكبد والكلى والغدة الدرقية وغيرها. سعر الفحص الشامل يُحدَّد عند الحجز لأن العيادة تعرض سعرين مختلفين على موقعها.",
-                    "Our packages include Full Body, Diabetes, Liver, Kidney, Thyroid and more. The Full Body price is confirmed at booking because the clinic site lists two different prices.",
-                    "আমাদের প্যাকেজে ফুল বডি, ডায়াবেটিস, লিভার, কিডনি, থাইরয়েডসহ আরও অনেক কিছু আছে। ফুল বডি চেকআপের দাম বুকিংয়ের সময় নিশ্চিত হবে — ক্লিনিকের সাইটে দুই রকম দাম দেওয়া আছে।")
-            "iqama" in q || "إقامة" in q || "ইকামা" in q ->
-                pick("فحص الإقامة متاح في العيادة للرجال والنساء. احجزه من قسم «الشهادات الطبية» وسيصلك إشعار عند صدور الشهادة.",
-                    "Iqama medical is available at the clinic for men and women. Book it from Medical certificates and you will be notified when the certificate is ready.",
-                    "ইকামা মেডিকেল ক্লিনিকে পুরুষ ও মহিলা সবার জন্য আছে। মেডিকেল সার্টিফিকেট বিভাগ থেকে বুক করুন — সার্টিফিকেট তৈরি হলে জানিয়ে দেওয়া হবে।")
-            "time" in q || "دوام" in q || "ساعات" in q || "সময়" in q || "কখন" in q ->
-                pick("أوقات الأطباء تظهر في صفحة كل طبيب. الطوارئ والإسعاف يعملان ٢٤ ساعة طوال أيام الأسبوع.",
-                    "Each doctor's duty hours are shown on their page. Emergency and ambulance run 24 hours, 7 days a week.",
-                    "প্রত্যেক ডাক্তারের ডিউটির সময় তাঁর পেজে দেখানো আছে। জরুরি ও অ্যাম্বুলেন্স সপ্তাহে ৭ দিন, ২৪ ঘণ্টা চলে।")
-            else -> pick(
-                "أستطيع مساعدتك في الحجوزات، التقارير، الباقات، التأمين، وفحص الإقامة. اسألني عن أي منها!",
-                "I can help with bookings, reports, packages, insurance and Iqama medical. Ask me about any of these!",
-                "বুকিং, রিপোর্ট, প্যাকেজ, ইন্স্যুরেন্স আর ইকামা মেডিকেল নিয়ে সাহায্য করতে পারি। যেকোনো একটা বিষয়ে জিজ্ঞেস করুন!"
-            )
+        val info = s("generalInfoOnly")
+        fun wrap(body: String) = "$body\n\n$info"
+        val clinicCall = pick(
+            "لأي سؤال آخر اتصل بالعيادة على 053 453 4808.",
+            "For anything else, call the clinic on 053 453 4808.",
+            "আর কিছু জানতে ক্লিনিকে কল করুন 053 453 4808।"
+        )
+
+        // 1. Urgent symptoms — always first.
+        if (has(q, "chest pain", "বুকে ব্যথা", "ألم في الصدر", "breath", "শ্বাসকষ্ট", "ضيق تنفس",
+                "unconscious", "অজ্ঞান", "إغماء", "heavy bleeding", "ভারী রক্তপাত", "نزيف")) {
+            return wrap(pick(
+                "هذه أعراض خطيرة — اتصل الآن بالإسعاف على 997 أو بالطوارئ على 055 885 1003، وتوجّه إلى أقرب طوارئ فورًا.",
+                "These can be serious symptoms — call an ambulance on 997 or emergency on 055 885 1003 now, and go to the nearest emergency department immediately.",
+                "এগুলো গুরুতর লক্ষণ হতে পারে — এখনই অ্যাম্বুলেন্স 997 বা জরুরি নম্বর 055 885 1003-এ কল করুন, আর নিকটস্থ জরুরি বিভাগে যান।"
+            ))
         }
+
+        // 2. A doctor's duty hours by name.
+        val matchedDoctors = ClinicData.doctors.filter { d ->
+            (doctorNameKeywords[d.id] ?: emptyList()).any { matches(q, it) }
+        }
+        if (matchedDoctors.isNotEmpty()) {
+            return wrap(matchedDoctors.joinToString("\n") { doctorDutyLine(it) })
+        }
+
+        // 3. Department -> its doctors.
+        val deptId = when {
+            has(q, "family", "ফ্যামিলি", "الأسرة") -> "family"
+            has(q, "pediatric", "child", "শিশু", "الأطفال") -> "peds"
+            has(q, "internal", "ইন্টারনাল", "الباطني") -> "internal"
+            has(q, "eye", "ophthalm", "চক্ষু", "العيون") -> "ophth"
+            has(q, "ortho", "bone", "অর্থো", "العظام") -> "ortho"
+            has(q, "gyn", "women", "obstetric", "প্রসূতি", "স্ত্রী", "النساء", "التوليد") -> "obgyn"
+            has(q, "dental", "tooth", "teeth", "ডেন্টাল", "দাঁত", "الأسنان") -> "dental"
+            has(q, "general medicine", "general", "জেনারেল", "الطب العام") -> "gp"
+            else -> null
+        }
+        if (deptId != null) {
+            val dept = ClinicData.departments.firstOrNull { it.id == deptId }
+            val docs = ClinicData.doctors.filter { it.departmentId == deptId }
+            val deptName = when (language) {
+                Language.ARABIC -> dept?.nameAr ?: ""
+                Language.BENGALI -> dept?.nameBn ?: ""
+                else -> dept?.nameEn ?: ""
+            }
+            return wrap("$deptName:\n" + docs.joinToString("\n") { doctorDutyLine(it) })
+        }
+
+        // 4. Who is on duty today / next free slot.
+        if (has(q, "today", "আজ", "اليوم", "on duty now", "এখন ডিউটিতে", "يعمل الآن")) {
+            val onDuty = doctorsOnDutyToday()
+            val slot = nextFreeSlot()
+            val body = if (onDuty.isEmpty()) {
+                pick("لا يوجد طبيب مناوب الآن. الطوارئ تعمل ٢٤ ساعة على 055 885 1003.",
+                    "No doctor is on duty right now. Emergency runs 24 hours on 055 885 1003.",
+                    "এখন কোনো ডাক্তার ডিউটিতে নেই। জরুরি সেবা ২৪ ঘণ্টা চলে — 055 885 1003।")
+            } else {
+                val lines = onDuty.joinToString("\n") { doctorDutyLine(it) }
+                val slotLine = slot?.let { "\n${s("nextFreeSlot")}: $it" } ?: "\n${s("noSlotToday")}"
+                "${s("doctorsOnDutyToday")}:\n$lines$slotLine"
+            }
+            return wrap(body)
+        }
+
+        // 5. Package prices (only when the question is about a package/price).
+        val packageContext = has(q, "package", "price", "cost", "প্যাকেজ", "দাম", "باقة", "سعر",
+            "profile", "প্রোফাইল", "চেকআপ", "فحص")
+        val pkgId = when {
+            has(q, "full body", "ফুল বডি", "فحص شامل") -> "pkg_fullbody"
+            packageContext && has(q, "diabetes", "ডায়াবেটিস", "السكري") -> "pkg_diabetes"
+            packageContext && has(q, "liver", "লিভার", "الكبد") -> "pkg_liver"
+            packageContext && has(q, "kidney", "কিডনি", "الكلى") -> "pkg_kidney"
+            packageContext && has(q, "basic health", "বেসিক হেলথ", "الأساسية") -> "pkg_basic"
+            packageContext && has(q, "thyroid", "থাইরয়েড", "الغدة") -> "pkg_thyroid"
+            packageContext && has(q, "cbc", "সিবিসি", "صورة الدم") -> "pkg_cbc"
+            packageContext && has(q, "fever", "জ্বর", "الحمى") -> "pkg_fever"
+            packageContext && has(q, "vitamin", "ভিটামিন", "فيتامين") -> "pkg_vitamin"
+            else -> null
+        }
+        if (pkgId != null) {
+            val pkg = ClinicData.packages.first { it.id == pkgId }
+            val price = if (pkg.priceSar != null) "${pkg.priceSar} ${s("sar")}" else s("priceConfirmedAtBooking")
+            val tests = pkg.tests.take(5).joinToString(", ")
+            return wrap("${pkgName(pkg)} — $price • ${pkg.testsCount} ${s("testsIncluded")}\n$tests")
+        }
+
+        // 6. Compare packages.
+        if (has(q, "compare", "তুলনা", "قارن", "مقارنة")) {
+            return wrap(pick(
+                "يمكنك مقارنة ٢–٣ باقات من صفحة «باقات الفحص»: اختر الباقات وسترى السعر وعدد الفحوصات جنبًا إلى جنب.",
+                "You can compare 2–3 packages from the Health packages page: pick the packages and see price and test count side by side.",
+                "হেলথ প্যাকেজ পেজ থেকে ২–৩টা প্যাকেজ তুলনা করতে পারেন: প্যাকেজ বেছে নিলেই দাম আর টেস্টের সংখ্যা পাশাপাশি দেখা যাবে।"
+            ))
+        }
+
+        // 7. Medical certificates: Iqama / Baladiya / Driving.
+        if (has(q, "iqama", "ইকামা", "إقامة")) {
+            return wrap(pick(
+                "فحص الإقامة متاح في العيادة للرجال والنساء. احجزه من قسم «الشهادات الطبية» وسيصلك إشعار عند صدور الشهادة.",
+                "Iqama medical is available at the clinic for men and women. Book it from Medical certificates and you will be notified when the certificate is ready.",
+                "ইকামা মেডিকেল ক্লিনিকে পুরুষ ও মহিলা সবার জন্য আছে। মেডিকেল সার্টিফিকেট বিভাগ থেকে বুক করুন — সার্টিফিকেট তৈরি হলে জানিয়ে দেওয়া হবে।"
+            ))
+        }
+        if (has(q, "baladiya", "বালাদিয়া", "البلدية")) {
+            return wrap(pick(
+                "فحص البلدية متاح في العيادة. احجزه من قسم «الشهادات الطبية».",
+                "Baladiya medical is available at the clinic. Book it from Medical certificates.",
+                "বালাদিয়া মেডিকেল ক্লিনিকে আছে। মেডিকেল সার্টিফিকেট বিভাগ থেকে বুক করুন।"
+            ))
+        }
+        if (has(q, "driving", "ড্রাইভিং", "رخصة", "قيادة")) {
+            return wrap(pick(
+                "فحص رخصة القيادة متاح في العيادة. احجزه من قسم «الشهادات الطبية».",
+                "Driving licence medical is available at the clinic. Book it from Medical certificates.",
+                "ড্রাইভিং লাইসেন্স মেডিকেল ক্লিনিকে আছে। মেডিকেল সার্টিফিকেট বিভাগ থেকে বুক করুন।"
+            ))
+        }
+
+        // 8. Insurance.
+        if (has(q, "insurance", "ইন্স্যুরেন্স", "বীমা", "تأمين")) {
+            return wrap(pick(
+                "نقبل أكثر من ٢٥ خطة تأمين، منها بوبا والتعاونية وشيلد وسايكو وسلامة. أضف بطاقة التأمين من المحفظة وتابع حالة الموافقة.",
+                "We accept 25+ insurance plans, including Bupa, Tawuniya, Arabian Shield, SAICO and Salama. Add your insurance card in the Wallet and follow the approval status there.",
+                "আমরা ২৫টির বেশি ইন্স্যুরেন্স প্ল্যান নিই — বুপা, তাউনিয়া, অ্যারাবিয়ান শিল্ড, সাইকো, সালামাসহ। ওয়ালেটে কার্ড যোগ করুন, অ্যাপ্রুভালের অবস্থা ওখানেই দেখতে পাবেন।"
+            ))
+        }
+
+        // 9. Reports / verification.
+        if (has(q, "report", "রিপোর্ট", "تقرير", "result", "রেজাল্ট", "نتيجة")) {
+            return wrap(pick(
+                "تقارير المختبر والأشعة في تبويب «التقارير» مع شرح مبسّط ورمز تحقق ورمز QR. أظهر الرمز عند الاستقبال للتحقق من التقرير.",
+                "Lab and radiology reports are in the Reports tab, with a plain-language explanation, a verification code and a QR code. Show the code at the reception to verify the report.",
+                "ল্যাব ও রেডিওলজি রিপোর্ট রিপোর্ট ট্যাবে আছে — সহজ ব্যাখ্যা, যাচাইকরণ কোড আর QR কোডসহ। রিপোর্ট যাচাই করতে রিসেপশনে কোডটি দেখান।"
+            ))
+        }
+
+        // 10. Test preparation / fasting.
+        if (has(q, "fasting", "খালি পেটে", "صائم", "صيام", "preparation", "প্রস্তুতি", "تحضير", "before test", "পরীক্ষার আগে")) {
+            return wrap(pick(
+                "تحضير الفحوصات: لفحص السكر الصائم والدهون والكوليسترول تعالَ صائمًا ٨–١٢ ساعة (الماء مسموح). للموجات فوق الصوتية للبطن يُفضَّل الصيام أيضًا. للأشعة أزل الأشياء المعدنية. للتأكيد اتصل بالعيادة 053 453 4808.",
+                "Test preparation: for fasting sugar, lipids and cholesterol, come fasting 8–12 hours (water is fine). Fasting is also better for an abdomen ultrasound. For X-ray, remove metal items. Call the clinic on 053 453 4808 to confirm.",
+                "টেস্টের প্রস্তুতি: খালি পেটের সুগার, লিপিড আর কোলেস্টেরলের জন্য ৮–১২ ঘণ্টা না খেয়ে আসুন (পানি খাওয়া যাবে)। পেটের আল্ট্রাসাউন্ডের জন্যও খালি পেটে আসা ভালো। এক্স-রের জন্য ধাতব জিনিস খুলে আসুন। নিশ্চিত হতে ক্লিনিকে কল করুন 053 453 4808।"
+            ))
+        }
+
+        // 11. Home sample collection.
+        if (has(q, "home sample", "হোম স্যাম্পল", "عينة منزلية", "home collection", "বাড়িতে নমুনা")) {
+            return wrap(pick(
+                "يمكنك طلب جمع عينة من المنزل من صفحة الباقات — هذا طلب فقط، وليس حجزًا مؤكدًا. ستتصل بك العيادة للتأكيد.",
+                "You can request a home sample collection from the Packages page — this is a request only, not a confirmed booking. The clinic will call you to confirm.",
+                "প্যাকেজ পেজ থেকে হোম স্যাম্পল সংগ্রহের অনুরোধ করতে পারেন — এটা শুধু অনুরোধ, নিশ্চিত বুকিং নয়। ক্লিনিক ফোনে নিশ্চিত করবে।"
+            ))
+        }
+
+        // 12. Family.
+        if (has(q, "family", "পরিবার", "عائلة")) {
+            return wrap(pick(
+                "يمكنك إضافة أفراد عائلتك من المحفظة الصحية ومتابعة تاريخ فحوصاتهم هناك.",
+                "You can add family members in the Health wallet and see their test history there.",
+                "হেলথ ওয়ালেটে পরিবারের সদস্য যোগ করতে পারেন, আর তাঁদের টেস্টের হিস্ট্রি ওখানেই দেখতে পাবেন।"
+            ))
+        }
+
+        // 13. Pharmacy / prescription / medicine timing — from structured data.
+        if (has(q, "prescription", "medicine", "pharmacy", "dose", "প্রেসক্রিপশন", "ওষুধ", "ফার্মেসি", "وصفة", "دواء", "صيدلية", "جرعة")) {
+            val rxLines = ClinicData.samplePrescriptions.joinToString("\n") { rx ->
+                val meds = rx.medicines.joinToString("\n") { m ->
+                    val times = m.times.joinToString(" + ") { part ->
+                        when (part) {
+                            DayPart.MORNING -> s("takeMorning")
+                            DayPart.NOON -> s("takeNoon")
+                            DayPart.NIGHT -> s("takeNight")
+                        }
+                    }
+                    val food = when (m.food) {
+                        FoodRule.BEFORE_FOOD -> s("beforeFood")
+                        FoodRule.AFTER_FOOD -> s("afterFood")
+                        FoodRule.WITH_FOOD -> s("withFood")
+                    }
+                    "• ${m.name} — ${m.doseText}, $times, $food, ${m.days} ${s("daysCourse")}"
+                }
+                val status = if (rx.verified) s("prescriptionVerified") else s("prescriptionPendingVerification")
+                "${rx.doctorName} (${rx.date}) — $status: ${rx.verificationCode}\n$meds"
+            }
+            return wrap(rxLines + "\n" + pick(
+                "التفاصيل الكاملة في تبويب «الصيدلية». لا تغيّر أي جرعة دون سؤال الطبيب أو الصيدلي.",
+                "Full details are in the Pharmacy tab. Never change a dose without asking the doctor or pharmacist.",
+                "পুরো বিবরণ ফার্মেসি ট্যাবে আছে। ডাক্তার বা ফার্মাসিস্টকে না জিজ্ঞেস করে কোনো ডোজ বদলাবেন না।"
+            ))
+        }
+
+        // 14. Emergency / ambulance.
+        if (has(q, "emergency", "ambulance", "জরুরি", "অ্যাম্বুলেন্স", "طوارئ", "إسعاف")) {
+            return wrap(pick(
+                "للطوارئ اتصل الآن على ٠٥٥٨٨٥١٠٠٣، أو على العيادة ٠٥٣٤٥٣٤٨٠٨، أو بالإسعاف على ٩٩٧. زر الطوارئ في الصفحة الرئيسية يتصل مباشرة.",
+                "For emergencies call 055 885 1003 now, or the clinic on 053 453 4808, or ambulance on 997. The emergency button on the home screen calls directly.",
+                "জরুরি হলে এখনই 055 885 1003 নম্বরে কল করুন, অথবা ক্লিনিকে 053 453 4808, অথবা অ্যাম্বুলেন্স 997। হোম স্ক্রিনের জরুরি বোতাম সরাসরি কল করে।"
+            ))
+        }
+
+        // 15. Address / map.
+        if (has(q, "address", "location", "map", "ঠিকানা", "কোথায়", "عنوان", "خريطة", "where")) {
+            return wrap(pick(
+                "عنوان العيادة: سوق كيرالا، مقابل مركز جمال، البطحاء، الرياض. زر «الاتجاهات إلى العيادة» يفتح خرائط Google.",
+                "Clinic address: Kerala Market, Opposite Markaz Jamal, Batha, Riyadh. The \"Directions to clinic\" button opens Google Maps.",
+                "ক্লিনিকের ঠিকানা: কেরালা মার্কেট, মারকাজ জামালের বিপরীতে, বাথা, রিয়াদ। \"ক্লিনিকে যান\" বোতামে Google Maps খুলবে।"
+            ))
+        }
+
+        // 16. Opening hours.
+        if (has(q, "open", "hours", "timing", "খোলা", "সময়", "دوام", "ساعات")) {
+            return wrap(pick(
+                "أوقات الأطباء تظهر في صفحة كل طبيب. الطوارئ والإسعاف يعملان ٢٤ ساعة طوال أيام الأسبوع.",
+                "Each doctor's duty hours are shown on their page. Emergency and ambulance run 24 hours, 7 days a week.",
+                "প্রত্যেক ডাক্তারের ডিউটির সময় তাঁর পেজে দেখানো আছে। জরুরি ও অ্যাম্বুলেন্স সপ্তাহে ৭ দিন, ২৪ ঘণ্টা চলে।"
+            ))
+        }
+
+        // 17. Contact / WhatsApp.
+        if (has(q, "contact", "phone", "call", "whatsapp", "যোগাযোগ", "ফোন", "اتصال", "واتساب", "رقم")) {
+            return wrap(pick(
+                "هاتف العيادة: 053 453 4808 — والطوارئ: 055 885 1003 — والبريد: infosuncitypolyclinic@gmail.com. يمكنك أيضًا مراسلتنا على واتساب.",
+                "Clinic phone: 053 453 4808 — emergency: 055 885 1003 — email: infosuncitypolyclinic@gmail.com. You can also message us on WhatsApp.",
+                "ক্লিনিকের ফোন: 053 453 4808 — জরুরি: 055 885 1003 — ইমেইল: infosuncitypolyclinic@gmail.com। হোয়াটসঅ্যাপেও মেসেজ করতে পারেন।"
+            ))
+        }
+
+        // 18. Cancel / reschedule.
+        if (has(q, "cancel", "reschedule", "বাতিল", "পরিবর্তন", "إلغاء", "تغيير")) {
+            return wrap(pick(
+                "يمكنك إلغاء حجزك أو تغيير موعده من صفحة «حجوزاتي». اختر الحجز ثم «إلغاء» أو «إعادة جدولة».",
+                "You can cancel or reschedule your booking from the My bookings page. Pick the booking, then Cancel or Reschedule.",
+                "আমার বুকিং পেজ থেকে বুকিং বাতিল বা সময় বদলাতে পারেন। বুকিংটি বেছে নিয়ে বাতিল বা Reschedule করুন।"
+            ))
+        }
+
+        // 19. Token / queue.
+        if (has(q, "token", "টোকেন", "queue", "কিউ", "دور")) {
+            val serving = nowServingToken()
+            val line = serving?.let {
+                pick("الدور الحالي في الانتظار: $it.", "Now serving token: $it.", "এখন চলছে টোকেন: $it।")
+            } ?: ""
+            return wrap(pick(
+                "رقم الدور يظهر بعد تأكيد الحجز — أظهره عند الاستقبال. $line",
+                "Your token number appears after the booking is confirmed — show it at the reception. $line",
+                "বুকিং নিশ্চিত হলে টোকেন নম্বর দেখা যাবে — রিসেপশনে দেখান। $line"
+            ))
+        }
+
+        // 20. Language.
+        if (has(q, "language", "ভাষা", "لغة")) {
+            return wrap(pick(
+                "يمكنك تغيير اللغة (العربية / الإنجليزية / البنغالية) من صفحة «الإعدادات» أو من تبويب «المزيد».",
+                "You can change the language (Arabic / English / Bengali) from the Settings page or the More tab.",
+                "সেটিংস পেজ বা আরও ট্যাব থেকে ভাষা বদলাতে পারেন (আরবি / ইংরেজি / বাংলা)।"
+            ))
+        }
+
+        // 21. Booking (generic).
+        if (has(q, "book", "বুক", "حجز", "موعد", "অ্যাপয়েন্টমেন্ট")) {
+            return wrap(pick(
+                "يمكنك الحجز من تبويب «الأطباء»: اختر الطبيب ثم التاريخ والوقت، وأدخل اسمك ورقم جوالك السعودي (05xxxxxxxx)، وستحصل على رقم دور مباشرة.",
+                "You can book from the Doctors tab: pick a doctor, then a date and time, enter your name and Saudi mobile (05xxxxxxxx), and you will get a token number straight away.",
+                "ডাক্তার ট্যাব থেকে বুক করতে পারেন: ডাক্তার বেছে নিন, তারপর তারিখ ও সময়, আপনার নাম আর সৌদি মোবাইল (05xxxxxxxx) দিন — সাথে সাথেই টোকেন নম্বর পাবেন।"
+            ))
+        }
+
+        // 22. Symptoms — never diagnose; send to a doctor.
+        if (has(q, "i have", "i feel", "আমার", "عندي", "أشعر", "pain", "ব্যথা", "ألم", "وجع",
+                "cough", "কাশি", "سعال", "headache", "মাথা ব্যথা", "صداع", "dizzy", "মাথা ঘোরা", "دوخة",
+                "vomit", "বমি", "قيء", "diarrhea", "ডায়রিয়া", "إسهال", "rash", "طفح",
+                "sick", "অসুস্থ", "مريض", "fever", "জ্বর", "حمى")) {
+            return wrap(pick(
+                "لا أستطيع تشخيص المرض من الأعراض — يُرجى مراجعة طبيب في العيادة لفحصك. إذا ساءت الأعراض فجأة اتصل بالطوارئ 055 885 1003.",
+                "I can't diagnose an illness from symptoms — please see a doctor at the clinic to be examined. If symptoms suddenly get worse, call emergency on 055 885 1003.",
+                "লক্ষণ দেখে আমি রোগ নির্ণয় করতে পারি না — পরীক্ষার জন্য ক্লিনিকে ডাক্তার দেখান। লক্ষণ হঠাৎ খারাপ হলে জরুরি নম্বর 055 885 1003-এ কল করুন।"
+            ))
+        }
+
+        // Default: what I can do.
+        return wrap(pick(
+            "أنا مايا، طبيب سون سيتي الذكي. أستطيع مساعدتك في: الحجوزات، أوقات الأطباء، الباقات وأسعارها، التقارير، التأمين، فحص الإقامة، الصيدلية والوصفات، والطوارئ. اسألني عن أي منها! $clinicCall",
+            "I'm Maya, Suncity's AI Doctor. I can help with: bookings, doctors' duty hours, packages and prices, reports, insurance, Iqama medical, pharmacy and prescriptions, and emergency. Ask me about any of these! $clinicCall",
+            "আমি মায়া, সানসিটির AI Doctor। সাহায্য করতে পারি: বুকিং, ডাক্তারের ডিউটির সময়, প্যাকেজ ও দাম, রিপোর্ট, ইন্স্যুরেন্স, ইকামা মেডিকেল, ফার্মেসি ও প্রেসক্রিপশন, জরুরি সেবা। যেকোনো একটা বিষয়ে জিজ্ঞেস করুন! $clinicCall"
+        ))
     }
+
+    // ---- v2 §3.4 / §5.6: Live Today helpers ----
+    private val timeFmt = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)
+
+    private fun parseTimeMinutes(text: String): Int? = runCatching {
+        val t = LocalTime.parse(text.trim(), timeFmt)
+        t.hour * 60 + t.minute
+    }.getOrNull()
+
+    private fun Doctor.isOnDutyAt(nowMin: Int): Boolean {
+        val start = parseTimeMinutes(dutyStart) ?: return false
+        var end = parseTimeMinutes(dutyEnd) ?: return false
+        if (end <= start) end += 24 * 60 // window crosses midnight (04:00 PM – 12:00 AM)
+        val n = if (nowMin < start && end > 24 * 60) nowMin + 24 * 60 else nowMin
+        return n in start until end
+    }
+
+    fun isOnDutyToday(doctor: Doctor): Boolean {
+        if (doctor.offDay.isNotBlank() &&
+            doctor.offDay.equals(LocalDate.now().dayOfWeek.name, ignoreCase = true)) return false
+        if (!(doctorOnDuty[doctor.id] ?: doctor.onDuty)) return false
+        val now = LocalTime.now()
+        return doctor.isOnDutyAt(now.hour * 60 + now.minute)
+    }
+
+    fun doctorsOnDutyToday(): List<Doctor> = ClinicData.doctors.filter { isOnDutyToday(it) }
+
+    fun nextFreeSlot(): String? {
+        val nowMin = LocalTime.now().let { it.hour * 60 + it.minute }
+        return doctorsOnDutyToday()
+            .flatMap { ClinicData.timeSlotsFor(it) }
+            .mapNotNull { slot -> parseTimeMinutes(slot)?.let { it to slot } }
+            .filter { it.first > nowMin }
+            .minByOrNull { it.first }?.second
+    }
+
+    /** Demo queue head: the smallest CONFIRMED token among today's demo queue
+     *  (admin sample bookings + the patient's own bookings). Never presented
+     *  as the real live queue. */
+    fun nowServingToken(): Int? =
+        (ClinicData.sampleAdminBookings + bookings)
+            .filter { it.status == BookingStatus.CONFIRMED }
+            .minOfOrNull { it.token }
 }

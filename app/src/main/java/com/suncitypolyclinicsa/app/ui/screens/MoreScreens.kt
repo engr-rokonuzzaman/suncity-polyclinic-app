@@ -16,12 +16,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -62,7 +64,8 @@ fun MoreScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
             }
         }
         Spacer(Modifier.height(16.dp))
-        MenuRow(Icons.Filled.Chat, vm.s("aiAssistant")) { nav.navigate("assistant") }
+        MenuRow(Icons.Filled.Chat, vm.s("aiDoctor")) { nav.navigate("assistant") }
+        MenuRow(Icons.Filled.LocalPharmacy, vm.s("pharmacy")) { nav.navigate("pharmacy") }
         MenuRow(Icons.Filled.Language, vm.s("language")) { nav.navigate("settings") }
         Spacer(Modifier.height(8.dp))
         LanguagePicker(vm)
@@ -96,6 +99,20 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues)
         Spacer(Modifier.height(12.dp))
         Text(vm.s("language"), fontWeight = FontWeight.Bold)
         LanguagePicker(vm)
+        Spacer(Modifier.height(12.dp))
+        // v2 §3.2: Owner Demo toggle — this note is NEVER hidden, so the
+        // demo state can always be verified from inside the app.
+        Card(shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFDCEBFF)),
+            modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(vm.s("ownerDemo"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(vm.s("ownerDemoNote"), color = SuncityMuted, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+                Switch(checked = vm.ownerDemo, onCheckedChange = { vm.setOwnerDemo(it) })
+            }
+        }
         Spacer(Modifier.height(12.dp))
         Card(shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),

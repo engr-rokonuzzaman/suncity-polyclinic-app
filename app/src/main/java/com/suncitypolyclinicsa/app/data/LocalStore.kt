@@ -33,9 +33,17 @@ class LocalStore(private val context: Context) {
         private val KEY_ROLE = stringPreferencesKey("role")
         private val KEY_BOOKINGS = stringPreferencesKey("bookings_json")
         private val KEY_FAMILY = stringPreferencesKey("family_json")
+        private val KEY_OWNER_DEMO = booleanPreferencesKey("owner_demo")
         private const val SEP = "§"
         private const val ROW = "\n"
     }
+
+    suspend fun saveOwnerDemo(on: Boolean) {
+        context.dataStore.edit { it[KEY_OWNER_DEMO] = on }
+    }
+
+    suspend fun getOwnerDemo(): Boolean? =
+        context.dataStore.data.map { it[KEY_OWNER_DEMO] }.first()
 
     suspend fun saveLanguage(code: String) {
         context.dataStore.edit { it[KEY_LANG] = code }

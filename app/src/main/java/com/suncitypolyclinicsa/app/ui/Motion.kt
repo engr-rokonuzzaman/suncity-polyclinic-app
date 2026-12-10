@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
 import com.suncitypolyclinicsa.app.ui.theme.SuncityLightBlue
@@ -102,6 +103,54 @@ fun pulseScale(): Float {
         label = "pulseScale"
     )
     return scale
+}
+
+/** Slow Ken Burns zoom for hero photos (1.0 → 1.08 over 9s, reversing). */
+@Composable
+fun kenBurnsScale(): Float {
+    val transition = rememberInfiniteTransition(label = "kenBurns")
+    val scale by transition.animateFloat(
+        initialValue = 1f, targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(tween(9000), RepeatMode.Reverse),
+        label = "kenBurnsScale"
+    )
+    return scale
+}
+
+/** Pulsing scale for the small green LIVE dot. */
+@Composable
+fun liveDotPulse(): Float {
+    val transition = rememberInfiniteTransition(label = "liveDot")
+    val scale by transition.animateFloat(
+        initialValue = 1f, targetValue = 1.4f,
+        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
+        label = "liveDotScale"
+    )
+    return scale
+}
+
+/** Press tilt for 3D photo cards: while pressed the card shrinks to 0.97
+ *  and tilts a few degrees — the depth feel of a physical card. The caller
+ *  owns the pressed state (e.g. from its own interaction source) so the
+ *  modifier never swallows the click itself. */
+@Composable
+fun Modifier.tiltPress(pressed: Boolean): Modifier {
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 400f),
+        label = "tiltScale"
+    )
+    val rotX by animateFloatAsState(
+        targetValue = if (pressed) 3f else 0f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 400f),
+        label = "tiltX"
+    )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+        rotationX = rotX
+        rotationY = rotX / 2f
+    }
 }
 
 /** Animated diagonal gradient brush for hero headers (blue → teal). */

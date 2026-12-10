@@ -2,11 +2,16 @@ package com.suncitypolyclinicsa.app.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,6 +21,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.LunchDining
+import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.NoMeals
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -26,11 +37,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,8 +54,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suncitypolyclinicsa.app.R
+import com.suncitypolyclinicsa.app.data.DayPart
 import com.suncitypolyclinicsa.app.data.Doctor
+import com.suncitypolyclinicsa.app.data.FoodRule
+import com.suncitypolyclinicsa.app.data.MedicineDose
+import com.suncitypolyclinicsa.app.data.Prescription
+import com.suncitypolyclinicsa.app.ui.theme.SuncityAmber
 import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
+import com.suncitypolyclinicsa.app.ui.theme.SuncityGreen
 import com.suncitypolyclinicsa.app.ui.theme.SuncityMuted
 import com.suncitypolyclinicsa.app.ui.theme.SuncityTeal
 
@@ -74,17 +96,67 @@ fun SectionTitle(title: String, action: String? = null, onAction: (() -> Unit)? 
     }
 }
 
-/** Doctor avatar: initials only. Doctor photos do not exist — never use
- *  generated faces or photos of other people. */
+/** Doctor avatar: the REAL photo from the clinic website when available
+ *  (photoRes != 0); initials only as a fallback. Never a generated face. */
 @Composable
 fun DoctorAvatar(doctor: Doctor, size: Int = 56) {
-    val initials = doctor.name.removePrefix("Dr ").split(" ").mapNotNull { it.firstOrNull()?.toString() }.take(2).joinToString("")
+    if (doctor.photoRes != 0) {
+        Image(
+            painter = painterResource(doctor.photoRes),
+            contentDescription = doctor.name,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(size.dp)
+                .shadow(4.dp, CircleShape)
+                .clip(CircleShape)
+                .border(2.dp, Color.White, CircleShape)
+        )
+    } else {
+        val initials = doctor.name.removePrefix("Dr ").split(" ").mapNotNull { it.firstOrNull()?.toString() }.take(2).joinToString("")
+        Box(
+            modifier = Modifier.size(size.dp).clip(CircleShape)
+                .background(Brush.linearGradient(listOf(SuncityBlue, SuncityTeal))),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(initials, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size / 3).sp)
+        }
+    }
+}
+
+/** 3D photo card (v2 §3.3): gradient border, shadow, slow Ken Burns zoom,
+ *  press-tilt depth, gradient scrim + caption. Never a plain flat photo. */
+@Composable
+fun PhotoCard3D(
+    imageRes: Int,
+    caption: String,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    height: Int = 190
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
-        modifier = Modifier.size(size.dp).clip(CircleShape)
-            .background(Brush.linearGradient(listOf(SuncityBlue, SuncityTeal))),
-        contentAlignment = Alignment.Center
+        modifier = modifier
+            .height(height.dp)
+            .shadow(8.dp, RoundedCornerShape(20.dp))
+            .tiltPress(pressed)
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(interactionSource = interaction, indication = null) { onClick?.invoke() }
+            .border(2.dp, Brush.linearGradient(listOf(SuncityBlue, SuncityTeal)), RoundedCornerShape(20.dp))
     ) {
-        Text(initials, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size / 3).sp)
+        Image(
+            painter = painterResource(imageRes),
+            contentDescription = caption,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().scale(kenBurnsScale())
+        )
+        Box(
+            modifier = Modifier.fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))))
+        )
+        Text(
+            caption, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+            modifier = Modifier.align(Alignment.BottomStart).padding(14.dp)
+        )
     }
 }
 
@@ -176,6 +248,127 @@ fun LanguagePicker(vm: com.suncitypolyclinicsa.app.ui.AppViewModel) {
                         color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                     )
+                }
+            }
+        }
+    }
+}
+
+// ---- v2 §7.3: structured prescription card (shared by Reports + Pharmacy) ----
+
+fun dayPartLabel(vm: AppViewModel, part: DayPart): String = when (part) {
+    DayPart.MORNING -> vm.s("takeMorning")
+    DayPart.NOON -> vm.s("takeNoon")
+    DayPart.NIGHT -> vm.s("takeNight")
+}
+
+fun dayPartIcon(part: DayPart): ImageVector = when (part) {
+    DayPart.MORNING -> Icons.Filled.WbSunny
+    DayPart.NOON -> Icons.Filled.LightMode
+    DayPart.NIGHT -> Icons.Filled.NightsStay
+}
+
+fun foodLabel(vm: AppViewModel, rule: FoodRule): String = when (rule) {
+    FoodRule.BEFORE_FOOD -> vm.s("beforeFood")
+    FoodRule.AFTER_FOOD -> vm.s("afterFood")
+    FoodRule.WITH_FOOD -> vm.s("withFood")
+}
+
+fun foodIcon(rule: FoodRule): ImageVector = when (rule) {
+    FoodRule.BEFORE_FOOD -> Icons.Filled.NoMeals
+    FoodRule.AFTER_FOOD -> Icons.Filled.Restaurant
+    FoodRule.WITH_FOOD -> Icons.Filled.LunchDining
+}
+
+@Composable
+private fun DoseChip(icon: ImageVector, label: String) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, null, tint = SuncityBlue, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun MedicineDoseCard(vm: AppViewModel, med: MedicineDose) {
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF2F7FF)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text("${med.name} • ${med.form}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("${vm.s("dose")}: ${med.doseText}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(vm.s("whenToTake"), color = SuncityMuted, fontSize = 12.sp)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(top = 2.dp)
+            ) {
+                med.times.forEach { part -> DoseChip(dayPartIcon(part), dayPartLabel(vm, part)) }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(vm.s("howToTake"), color = SuncityMuted, fontSize = 12.sp)
+            DoseChip(foodIcon(med.food), foodLabel(vm, med.food))
+            Spacer(Modifier.height(6.dp))
+            Text("${med.days} ${vm.s("daysCourse")} • ${vm.s("forPurpose")}: ${med.purpose}", fontSize = 14.sp)
+        }
+    }
+}
+
+/** One prescription, fully structured: verification status + code + QR,
+ *  then each medicine with its when/how/days from the same data source.
+ *  The schedule chips come from the data — never hand-written text. */
+@Composable
+fun PrescriptionCard(vm: AppViewModel, rx: Prescription, onOpenPharmacy: (() -> Unit)? = null) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(rx.doctorName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(rx.date, color = SuncityMuted, fontSize = 13.sp)
+                }
+                val (statusText, statusColor) = if (rx.verified) {
+                    vm.s("prescriptionVerified") to SuncityGreen
+                } else {
+                    vm.s("prescriptionPendingVerification") to SuncityAmber
+                }
+                Text(statusText, color = statusColor, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${vm.s("verificationCode")}: ", color = SuncityMuted, fontSize = 13.sp)
+                Text(rx.verificationCode, fontWeight = FontWeight.ExtraBold, color = SuncityBlue, fontSize = 15.sp)
+            }
+            Spacer(Modifier.height(8.dp))
+            QrCodeImage(
+                "Suncity Polyclinic — Prescription ${rx.verificationCode} — Dr ${rx.doctorName}, ${rx.date} — Verify at pharmacy: +966 53 453 4808",
+                140
+            )
+            Text(vm.s("scanToVerify"), color = SuncityMuted, fontSize = 12.sp)
+            Spacer(Modifier.height(10.dp))
+            rx.medicines.forEach { med ->
+                MedicineDoseCard(vm, med)
+                Spacer(Modifier.height(8.dp))
+            }
+            Text("${vm.s("refillDue")}: ${rx.refillDue}", color = SuncityBlue, fontSize = 13.sp)
+            if (onOpenPharmacy != null) {
+                Spacer(Modifier.height(8.dp))
+                Pressable(onClick = onOpenPharmacy) {
+                    Text(vm.s("openPharmacy"), color = SuncityTeal, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }

@@ -52,7 +52,7 @@ fun AssistantScreen(vm: AppViewModel, padding: PaddingValues) {
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFDCEBFF)),
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
-                Text(vm.s("aiWelcome"), modifier = Modifier.padding(16.dp), fontSize = 15.sp, lineHeight = 22.sp)
+                Text(vm.s("aiDoctorWelcome"), modifier = Modifier.padding(16.dp), fontSize = 15.sp, lineHeight = 22.sp)
             }
         }
         LazyColumn(

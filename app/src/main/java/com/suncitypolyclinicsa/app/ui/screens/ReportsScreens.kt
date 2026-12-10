@@ -17,6 +17,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +29,8 @@ import com.suncitypolyclinicsa.app.data.ReportStatus
 import com.suncitypolyclinicsa.app.ui.AppViewModel
 import com.suncitypolyclinicsa.app.ui.EmptyState
 import com.suncitypolyclinicsa.app.ui.Pressable
+import com.suncitypolyclinicsa.app.ui.PrescriptionCard
+import com.suncitypolyclinicsa.app.ui.QrCodeImage
 import com.suncitypolyclinicsa.app.ui.SectionTitle
 import com.suncitypolyclinicsa.app.ui.StaggeredEntrance
 import com.suncitypolyclinicsa.app.ui.theme.SuncityAmber
@@ -40,6 +43,25 @@ import com.suncitypolyclinicsa.app.ui.theme.SuncityTeal
 fun ReportsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
     LazyColumn(Modifier.fillMaxSize().padding(padding),
         contentPadding = PaddingValues(bottom = 16.dp)) {
+        // v2 §5.3: report-ready notices (released by the admin in demo)
+        if (vm.reportNotices.isNotEmpty()) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFE6F7F0)),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        vm.reportNotices.forEach { id ->
+                            vm.reports.firstOrNull { it.id == id }?.let { rep ->
+                                Text("${rep.title} — ${vm.s("reportReadyNotice")}",
+                                    fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         item { SectionTitle(vm.s("labReports")) }
         if (vm.reports.isEmpty()) {
             item { EmptyState(vm.s("noBookings")) }
@@ -56,7 +78,9 @@ fun ReportsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) 
                             Column(Modifier.weight(1f)) {
                                 Text(report.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 Text("${report.type} • ${report.date}", color = SuncityMuted, fontSize = 13.sp)
-                                Text("${vm.s("sample")}", color = SuncityAmber, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                if (!vm.hideSampleLabels) {
+                                    Text("${vm.s("sample")}", color = SuncityAmber, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
                             }
                             val (label, color) = when (report.status) {
                                 ReportStatus.READY -> vm.s("reportReady") to SuncityGreen
@@ -72,18 +96,11 @@ fun ReportsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) 
         item { SectionTitle(vm.s("prescriptions")) }
         itemsIndexed(ClinicData.samplePrescriptions) { index, rx ->
             StaggeredEntrance(index) {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                // v2 §7.3: shared structured card (same as Pharmacy tab)
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
                 ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(rx.doctorName, fontWeight = FontWeight.Bold)
-                        Text(rx.date, color = SuncityMuted, fontSize = 13.sp)
-                        rx.medicines.forEach { Text("• $it", fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp)) }
-                        Text("${vm.s("refillDue")}: ${rx.refillDue}", color = SuncityBlue, fontSize = 13.sp,
-                            modifier = Modifier.padding(top = 6.dp))
-                    }
+                    PrescriptionCard(vm, rx, onOpenPharmacy = { nav.navigate("pharmacy") })
                 }
             }
         }
@@ -132,10 +149,18 @@ fun ReportDetailScreen(vm: AppViewModel, reportId: String, padding: PaddingValue
             Card(shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFDCEBFF)),
                 modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
+                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(vm.s("verificationCode"), color = SuncityMuted, fontSize = 13.sp)
                     Text(report.verificationCode, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = SuncityBlue)
                     Text(vm.s("verifyAtReception"), fontSize = 13.sp, color = SuncityMuted)
+                    Spacer(Modifier.height(12.dp))
+                    // v2 §3.7: real QR code with the verification text
+                    QrCodeImage(
+                        "Suncity Polyclinic — Report ${report.verificationCode} — Verify at reception: +966 53 453 4808",
+                        160
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(vm.s("scanToVerify"), fontSize = 13.sp, color = SuncityMuted)
                 }
             }
         }

@@ -39,7 +39,8 @@ data class Doctor(
     val offDay: String,             // e.g. "Thursday" or "" when not stated
     val phone: String = "",
     val onDuty: Boolean = true,     // admin can toggle; Dr Sher Rafiq is on leave
-    val note: String = ""           // e.g. "On leave" — from the clinic site
+    val note: String = "",          // e.g. "On leave" — from the clinic site
+    val photoRes: Int = 0           // real doctor photo (R.drawable.doc_dXX); 0 = initials fallback
 )
 
 data class HealthPackage(
@@ -91,12 +92,50 @@ data class LabReport(
     val values: List<LabValue> = emptyList()
 )
 
+/** Structured prescription (v2): the dose schedule comes from this data
+ *  only — the UI builds its chips from `times`/`food`/`days`, never from
+ *  hand-written text, so the schedule can never disagree with itself. */
+enum class DayPart { MORNING, NOON, NIGHT }
+enum class FoodRule { BEFORE_FOOD, AFTER_FOOD, WITH_FOOD }
+
+data class MedicineDose(
+    val name: String,            // e.g. "Paracetamol 500mg"
+    val form: String,            // "Tablet" / "Syrup" / "Capsule"
+    val doseText: String,        // e.g. "1 tablet"
+    val times: List<DayPart>,    // [MORNING, NIGHT] = morning + night
+    val food: FoodRule,
+    val days: Int,               // how many days
+    val purpose: String          // what it is for, in plain words
+)
+
 data class Prescription(
     val id: String,
     val doctorName: String,
     val date: String,
-    val medicines: List<String>,
-    val refillDue: String
+    val medicines: List<MedicineDose>,
+    val refillDue: String,
+    val verificationCode: String,   // e.g. "SC-RX-2026-441"
+    val verified: Boolean           // verified by the clinic/pharmacy
+)
+
+/** Sample catalogue entry (name/strength/form only — NO price, NO stock
+ *  claim; the real formulary comes from the clinic after owner approval). */
+data class MedicineCatalogItem(
+    val name: String,
+    val form: String
+)
+
+/** Home sample collection REQUEST (v2 §5.2): a request only — never a
+ *  confirmed booking, because home collection is not a listed clinic
+ *  service; the clinic confirms by phone. */
+data class SampleCollectionRequest(
+    val id: String,
+    val name: String,
+    val phone: String,
+    val address: String,
+    val test: String,
+    val date: String,
+    val time: String
 )
 
 data class SickLeave(

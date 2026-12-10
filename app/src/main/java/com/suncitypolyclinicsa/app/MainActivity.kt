@@ -62,6 +62,7 @@ import com.suncitypolyclinicsa.app.ui.screens.AssistantScreen
 import com.suncitypolyclinicsa.app.ui.screens.AuthPhoneScreen
 import com.suncitypolyclinicsa.app.ui.screens.BookingScreen
 import com.suncitypolyclinicsa.app.ui.screens.BookingSuccessScreen
+import com.suncitypolyclinicsa.app.ui.screens.ComparePackagesScreen
 import com.suncitypolyclinicsa.app.ui.screens.DoctorsScreen
 import com.suncitypolyclinicsa.app.ui.screens.EmergencyScreen
 import com.suncitypolyclinicsa.app.ui.screens.HomeScreen
@@ -70,9 +71,11 @@ import com.suncitypolyclinicsa.app.ui.screens.MoreScreen
 import com.suncitypolyclinicsa.app.ui.screens.MyBookingsScreen
 import com.suncitypolyclinicsa.app.ui.screens.OtpScreen
 import com.suncitypolyclinicsa.app.ui.screens.PackagesScreen
+import com.suncitypolyclinicsa.app.ui.screens.PharmacyScreen
 import com.suncitypolyclinicsa.app.ui.screens.ProfileScreen
 import com.suncitypolyclinicsa.app.ui.screens.ReportDetailScreen
 import com.suncitypolyclinicsa.app.ui.screens.ReportsScreen
+import com.suncitypolyclinicsa.app.ui.screens.SampleCollectionScreen
 import com.suncitypolyclinicsa.app.ui.screens.SettingsScreen
 import com.suncitypolyclinicsa.app.ui.screens.StaffLoginScreen
 import com.suncitypolyclinicsa.app.ui.screens.WalletScreen
@@ -200,6 +203,9 @@ private fun SuncityNav(vm: AppViewModel) {
                 }
             }
             composable("packages") { PackagesScreen(vm, nav, padding) }
+            composable("compare_packages") { ComparePackagesScreen(vm, nav, padding) }
+            composable("sample_collection") { SampleCollectionScreen(vm, nav, padding) }
+            composable("pharmacy") { PharmacyScreen(vm, nav, padding) }
             composable("medicals") { MedicalsScreen(vm, nav, padding) }
             composable("wallet") { WalletScreen(vm, nav, padding) }
             composable("assistant") { AssistantScreen(vm, padding) }

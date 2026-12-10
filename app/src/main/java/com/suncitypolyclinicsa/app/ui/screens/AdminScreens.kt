@@ -59,7 +59,7 @@ fun AdminScreen(vm: AppViewModel, nav: NavController) {
         vm.s("insuranceQueue"), vm.s("doctorDuty")
     )
     Column(Modifier.fillMaxSize()) {
-        if (vm.isDemoMode) {
+        if (vm.isDemoMode && !vm.hideSampleLabels) {
             DemoBanner("${vm.s("demo")} • ${vm.s("sample")} — ${vm.s("aboutBody")}")
         }
         Text(vm.s("adminDashboard"), fontWeight = FontWeight.ExtraBold, fontSize = 24.sp,
@@ -121,7 +121,24 @@ private fun AdminDashboardTab(vm: AppViewModel) {
             }
         }
         item {
-            Text("${vm.s("sample")} • ${vm.s("aboutBody")}", color = SuncityMuted, fontSize = 12.sp)
+            if (!vm.hideSampleLabels) {
+                Text("${vm.s("sample")} • ${vm.s("aboutBody")}", color = SuncityMuted, fontSize = 12.sp)
+            }
+        }
+        item {
+            // v2 §5.2: admin can switch home sample collection requests off.
+            Card(shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(vm.s("homeSampleEnabled"), fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = vm.homeSampleEnabled,
+                        onCheckedChange = { vm.homeSampleEnabled = it }
+                    )
+                }
+            }
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.suncitypolyclinicsa.app.data
 
+import com.suncitypolyclinicsa.app.R
+
 /**
  * Verified clinic data — copied from suncitypolyclinicsa.com on 2026-12-10
  * (see ~/workspace/suncity-app/BRAND.md). Nothing here is invented:
@@ -36,27 +38,30 @@ object ClinicData {
     )
 
     // Duty times exactly as listed on /doctors, 2026-12-10. "On leave" note for
-    // Dr Sher Rafiq is from the site. Doctor photos are NOT available — the UI
-    // uses initials avatars, never generated faces.
+    // Dr Sher Rafiq is from the site. Doctor photos are the REAL photos from
+    // /doctors (they were CSS backgrounds, which is why earlier research
+    // missed them) — verified and downloaded 2026-12-10 night; never AI faces.
+    // NOTE: 3 duty entries differ from BRAND.md (see brief §2.3) — kept as in
+    // v1; the owner will be asked to confirm them.
     val doctors = listOf(
-        Doctor("d01", "Dr Mujibur Rahman", "family", "Specialist, Family Medicine", "أخصائي طب الأسرة", "02:00 PM", "10:00 PM", "Monday"),
-        Doctor("d02", "Dr Mohammed Anwarul Haque", "peds", "Specialist, Pediatrics", "أخصائي طب الأطفال", "04:00 PM", "12:00 AM", "Saturday"),
-        Doctor("d03", "Dr Mohammad Tariq", "gp", "Senior General Physician", "استشاري الطب العام", "04:00 PM", "12:00 AM", "Thursday", phone = "0534534808"),
-        Doctor("d04", "Dr Mahmudul Hasan", "gp", "Senior General Physician", "استشاري الطب العام", "08:00 AM", "04:00 PM", "Sunday"),
-        Doctor("d05", "Dr Imran Ahmad", "ophth", "Specialist, Ophthalmology", "أخصائي طب العيون", "04:00 PM", "12:00 AM", "Thursday"),
-        Doctor("d06", "Dr Shafqat Ali", "ophth", "Specialist, Ophthalmology", "أخصائي طب العيون", "04:00 PM", "12:00 AM", "Thursday"),
-        Doctor("d07", "Dr A.J. Ansary", "ortho", "Orthopedic Resident", "مقيم جراحة العظام", "04:00 PM", "12:00 AM", ""),
-        Doctor("d08", "Dr Afroza Khanum", "obgyn", "Specialist, Obs & Gyne", "أخصائية النساء والتوليد", "08:00 AM", "04:00 PM", "Wednesday"),
-        Doctor("d09", "Dr Afroza Ahmed", "gp", "General Physician", "طبيب عام", "04:00 PM", "12:00 AM", "Saturday"),
-        Doctor("d10", "Dr Rahman Zeb", "internal", "Specialist, Internal Medicine", "أخصائي الطب الباطني", "04:00 PM", "12:00 AM", "Wednesday"),
-        Doctor("d11", "Dr Mohammad Shahanoor Chowdhury", "gp", "General Physician", "طبيب عام", "08:00 AM", "04:00 PM", "Monday"),
-        Doctor("d12", "Dr Sidra Yousaf", "obgyn", "Specialist, Obs & Gyne", "أخصائية النساء والتوليد", "08:00 AM", "04:00 PM", "Wednesday"),
-        Doctor("d13", "Dr Muhammad Ilyas", "gp", "General Physician", "طبيب عام", "02:00 PM", "10:00 PM", "Sunday"),
-        Doctor("d14", "Dr Ijaz ul Haq", "gp", "General Physician", "طبيب عام", "08:00 AM", "04:00 PM", "Sunday", phone = "0535435440"),
-        Doctor("d15", "Dr Imran Khan", "gp", "General Physician", "طبيب عام", "06:00 AM", "02:00 PM", ""),
-        Doctor("d16", "Dr Sher Rafiq", "dental", "Dentist", "طبيب أسنان", "04:00 PM", "12:00 AM", "", onDuty = false, note = "On leave"),
-        Doctor("d17", "Dr Ahmed Raja", "dental", "Dental Surgeon", "جراح أسنان", "04:00 PM", "12:00 AM", "Thursday", phone = "0500049846"),
-        Doctor("d18", "Dr Mousumi Islam", "dental", "Dentist", "طبيب أسنان", "04:00 PM", "12:00 AM", "Thursday")
+        Doctor("d01", "Dr Mujibur Rahman", "family", "Specialist, Family Medicine", "أخصائي طب الأسرة", "02:00 PM", "10:00 PM", "Monday", photoRes = R.drawable.doc_d01),
+        Doctor("d02", "Dr Mohammed Anwarul Haque", "peds", "Specialist, Pediatrics", "أخصائي طب الأطفال", "04:00 PM", "12:00 AM", "Saturday", photoRes = R.drawable.doc_d02),
+        Doctor("d03", "Dr Mohammad Tariq", "gp", "Senior General Physician", "استشاري الطب العام", "04:00 PM", "12:00 AM", "Thursday", phone = "0534534808", photoRes = R.drawable.doc_d03),
+        Doctor("d04", "Dr Mahmudul Hasan", "gp", "Senior General Physician", "استشاري الطب العام", "08:00 AM", "04:00 PM", "Sunday", photoRes = R.drawable.doc_d04),
+        Doctor("d05", "Dr Imran Ahmad", "ophth", "Specialist, Ophthalmology", "أخصائي طب العيون", "04:00 PM", "12:00 AM", "Thursday", photoRes = R.drawable.doc_d05),
+        Doctor("d06", "Dr Shafqat Ali", "ophth", "Specialist, Ophthalmology", "أخصائي طب العيون", "04:00 PM", "12:00 AM", "Thursday", photoRes = R.drawable.doc_d06),
+        Doctor("d07", "Dr A.J. Ansary", "ortho", "Orthopedic Resident", "مقيم جراحة العظام", "04:00 PM", "12:00 AM", "", photoRes = R.drawable.doc_d07),
+        Doctor("d08", "Dr Afroza Khanum", "obgyn", "Specialist, Obs & Gyne", "أخصائية النساء والتوليد", "08:00 AM", "04:00 PM", "Wednesday", photoRes = R.drawable.doc_d08),
+        Doctor("d09", "Dr Afroza Ahmed", "gp", "General Physician", "طبيب عام", "04:00 PM", "12:00 AM", "Saturday", photoRes = R.drawable.doc_d09),
+        Doctor("d10", "Dr Rahman Zeb", "internal", "Specialist, Internal Medicine", "أخصائي الطب الباطني", "04:00 PM", "12:00 AM", "Wednesday", photoRes = R.drawable.doc_d10),
+        Doctor("d11", "Dr Mohammad Shahanoor Chowdhury", "gp", "General Physician", "طبيب عام", "08:00 AM", "04:00 PM", "Monday", photoRes = R.drawable.doc_d11),
+        Doctor("d12", "Dr Sidra Yousaf", "obgyn", "Specialist, Obs & Gyne", "أخصائية النساء والتوليد", "08:00 AM", "04:00 PM", "Wednesday", photoRes = R.drawable.doc_d12),
+        Doctor("d13", "Dr Muhammad Ilyas", "gp", "General Physician", "طبيب عام", "02:00 PM", "10:00 PM", "Sunday", photoRes = R.drawable.doc_d13),
+        Doctor("d14", "Dr Ijaz ul Haq", "gp", "General Physician", "طبيب عام", "08:00 AM", "04:00 PM", "Sunday", phone = "0535435440", photoRes = R.drawable.doc_d14),
+        Doctor("d15", "Dr Imran Khan", "gp", "General Physician", "طبيب عام", "06:00 AM", "02:00 PM", "", photoRes = R.drawable.doc_d15),
+        Doctor("d16", "Dr Sher Rafiq", "dental", "Dentist", "طبيب أسنان", "04:00 PM", "12:00 AM", "", onDuty = false, note = "On leave", photoRes = R.drawable.doc_d16),
+        Doctor("d17", "Dr Ahmed Raja", "dental", "Dental Surgeon", "جراح أسنان", "04:00 PM", "12:00 AM", "Thursday", phone = "0500049846", photoRes = R.drawable.doc_d17),
+        Doctor("d18", "Dr Mousumi Islam", "dental", "Dentist", "طبيب أسنان", "04:00 PM", "12:00 AM", "Thursday", photoRes = R.drawable.doc_d18)
     )
 
     val services = listOf(
@@ -69,14 +74,19 @@ object ClinicData {
 
     /**
      * Health packages — prices exactly as on /health-packages, 2026-12-10.
-     * FULL BODY CHECKUP: the clinic site lists TWO different prices
-     * (170 SR on /health-packages, 185 SR on /services). The app MUST NOT
-     * invent a settled price — it shows "Price confirmed at booking".
+     * FULL BODY CHECKUP: 185 SR — confirmed by রোকন on 2026-12-10 night
+     * (/services says "only 185 Riyals … 15 tests"; the 170 SR on
+     * /health-packages was wrong). The 14 test names below are exactly the
+     * names published on /health-packages; the site claims 15 tests but the
+     * 15th name is nowhere on the site, so it is NOT invented here.
+     * CAUTION: on 2026-12-10 night /health-packages showed only 4 packages —
+     * the other 8 prices below are from the morning research and are
+     * unverified; the owner must confirm them (see brief §2.3).
      */
     val packages = listOf(
         HealthPackage("pkg_fullbody", "Full Body Checkup", "فحص شامل للجسم", "ফুল বডি চেকআপ",
-            priceSar = null, priceNote = "Price confirmed at booking", testsCount = 14,
-            tests = listOf("CBC", "Blood Sugar (Fasting)", "Lipid Profile", "Liver Function", "Kidney Function", "Thyroid (TSH)", "Vitamin D", "Urine Routine", "ECG", "X-ray Chest", "HBA1c", "Calcium", "Uric Acid", "ESR")),
+            priceSar = 185, priceNote = "", testsCount = 14,
+            tests = listOf("CBC", "Blood Group", "Random Blood Sugar", "Liver Enzyme (GOT)", "Liver Enzyme (GPT)", "Triglycerides", "Cholesterol", "Creatinine", "Uric Acid", "S.Urea", "Urine Analysis", "Stool Analysis", "Ultrasound Abdomen", "Chest X-Ray PA View")),
         HealthPackage("pkg_diabetes", "Diabetes Care", "رعاية مرضى السكري", "ডায়াবেটিস কেয়ার",
             priceSar = 180, priceNote = "", testsCount = 8,
             tests = listOf("HBA1c", "Fasting Blood Sugar", "Post Prandial Sugar", "Lipid Profile", "Kidney Function", "Urine Microalbumin", "ECG", "Eye Check")),
@@ -133,14 +143,57 @@ object ClinicData {
             emptyList())
     )
 
+    // Structured demo prescriptions (v2 §7.2) — medicine, dose, time, food
+    // and days MUST agree with each other; the UI builds its chips from
+    // this data only, never from hand-written text.
     val samplePrescriptions = listOf(
         Prescription("rx1", "Dr Mohammad Tariq", "2026-12-09",
-            listOf("Paracetamol 500mg — 1 tablet twice daily after food (5 days)", "Cetirizine 10mg — 1 tablet at night (5 days)"),
-            "2027-01-09"),
+            listOf(
+                MedicineDose("Paracetamol 500mg", "Tablet", "1 tablet",
+                    listOf(DayPart.MORNING, DayPart.NIGHT), FoodRule.AFTER_FOOD, 5, "Fever and pain"),
+                MedicineDose("Cetirizine 10mg", "Tablet", "1 tablet",
+                    listOf(DayPart.NIGHT), FoodRule.AFTER_FOOD, 5, "Allergy and itching")
+            ),
+            "2027-01-09", "SC-RX-2026-441", verified = true),
         Prescription("rx2", "Dr Afroza Khanum", "2026-12-02",
-            listOf("Folic Acid 5mg — 1 tablet daily", "Iron tablet — 1 tablet daily after food"),
-            "2027-01-02")
+            listOf(
+                MedicineDose("Folic Acid 5mg", "Tablet", "1 tablet",
+                    listOf(DayPart.MORNING), FoodRule.AFTER_FOOD, 30, "Pregnancy care"),
+                MedicineDose("Iron tablet", "Tablet", "1 tablet",
+                    listOf(DayPart.MORNING), FoodRule.AFTER_FOOD, 30, "Low iron in blood")
+            ),
+            "2027-01-02", "SC-RX-2026-442", verified = true)
     )
+
+    /** Sample medicine catalogue (v2 §7.2) — name/strength/form ONLY. No
+     *  price, no "in stock" claim. The real formulary comes from the clinic
+     *  after owner approval; until then the UI labels this a sample list. */
+    val sampleMedicines = listOf(
+        MedicineCatalogItem("Paracetamol 500mg", "Tablet"),
+        MedicineCatalogItem("Cetirizine 10mg", "Tablet"),
+        MedicineCatalogItem("Folic Acid 5mg", "Tablet"),
+        MedicineCatalogItem("Iron tablet", "Tablet"),
+        MedicineCatalogItem("ORS", "Sachet"),
+        MedicineCatalogItem("Vitamin D 1000 IU", "Tablet"),
+        MedicineCatalogItem("Omeprazole 20mg", "Capsule"),
+        MedicineCatalogItem("Amoxicillin 500mg", "Capsule")
+    )
+
+    /**
+     * Test preparation keys (v2 §5.1) — general, standard guidance only,
+     * never a diagnosis or treatment advice. Each key maps to a trilingual
+     * string in i18n/Strings.kt; the UI always adds the "call the clinic to
+     * confirm" disclaimer line.
+     */
+    fun prepKeysFor(pkg: HealthPackage): List<String> {
+        val keys = mutableListOf<String>()
+        val names = pkg.tests.joinToString(" ").lowercase()
+        if ("fasting" in names || "lipid" in names || "triglycerides" in names || "cholesterol" in names) keys.add("prepFasting")
+        if ("ultrasound" in names) keys.add("prepUltrasound")
+        if ("x-ray" in names || "xray" in names) keys.add("prepXray")
+        if (keys.isEmpty()) keys.add("prepNone")
+        return keys
+    }
 
     val sampleSickLeaves = listOf(
         SickLeave("sl1", "Dr Mohammad Tariq", "2026-12-09", "2026-12-10", 2, "SC-SL-2026-441")
@@ -157,7 +210,7 @@ object ClinicData {
     val sampleApprovals = listOf(
         ApprovalRequest("ap1", "Ahmed Khan", "Bupa", "X-ray + Lab panel", 420, ApprovalStatus.PENDING),
         ApprovalRequest("ap2", "Fatima Noor", "Tawuniya", "Ultrasound", 260, ApprovalStatus.PENDING),
-        ApprovalRequest("ap3", "Mohammed Ali", "SAICO", "Full Body Checkup", 170, ApprovalStatus.APPROVED)
+        ApprovalRequest("ap3", "Mohammed Ali", "SAICO", "Full Body Checkup", 185, ApprovalStatus.APPROVED)
     )
 
     fun timeSlotsFor(doctor: Doctor): List<String> {
