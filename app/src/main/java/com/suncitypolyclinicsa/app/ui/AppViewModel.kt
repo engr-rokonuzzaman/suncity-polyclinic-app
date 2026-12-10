@@ -86,7 +86,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ClinicData.doctors.forEach { doctorOnDuty[it.id] = it.onDuty }
     }
 
-    fun setLanguage(lang: Language) {
+    /** Changes the UI language (and persists it). Named changeLanguage
+     *  because the `language` property already generates setLanguage(). */
+    fun changeLanguage(lang: Language) {
         language = lang
         viewModelScope.launch { store.saveLanguage(lang.code) }
     }

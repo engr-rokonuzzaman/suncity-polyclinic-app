@@ -162,7 +162,7 @@ fun LanguagePicker(vm: com.suncitypolyclinicsa.app.ui.AppViewModel) {
     ) {
         com.suncitypolyclinicsa.app.i18n.Language.entries.forEach { lang ->
             val selected = vm.language == lang
-            Pressable(onClick = { vm.setLanguage(lang) }) {
+            Pressable(onClick = { vm.changeLanguage(lang) }) {
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = if (selected) SuncityBlue else MaterialTheme.colorScheme.surfaceVariant
