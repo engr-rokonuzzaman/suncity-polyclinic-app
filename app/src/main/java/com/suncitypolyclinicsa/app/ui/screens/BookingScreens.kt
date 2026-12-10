@@ -52,6 +52,7 @@ import com.suncitypolyclinicsa.app.ui.SectionTitle
 import com.suncitypolyclinicsa.app.ui.StaggeredEntrance
 import com.suncitypolyclinicsa.app.ui.SuncityTopBar
 import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
+import com.suncitypolyclinicsa.app.ui.theme.SuncityDanger
 import com.suncitypolyclinicsa.app.ui.theme.SuncityGreen
 import com.suncitypolyclinicsa.app.ui.theme.SuncityMuted
 import com.suncitypolyclinicsa.app.ui.theme.SuncityTeal
@@ -129,7 +130,7 @@ fun BookingScreen(vm: AppViewModel, nav: NavController, doctorId: String, paddin
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 userScrollEnabled = false
             ) {
-                items(slots) { slot ->
+                androidx.compose.foundation.lazy.grid.items(slots) { slot ->
                     val selected = slot == time
                     Pressable(onClick = { time = slot }) {
                         Card(
