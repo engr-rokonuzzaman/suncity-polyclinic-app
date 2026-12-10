@@ -46,6 +46,7 @@ import com.suncitypolyclinicsa.app.ui.SectionTitle
 import com.suncitypolyclinicsa.app.ui.StaggeredEntrance
 import com.suncitypolyclinicsa.app.ui.theme.SuncityAmber
 import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
+import com.suncitypolyclinicsa.app.ui.theme.SuncityDanger
 import com.suncitypolyclinicsa.app.ui.theme.SuncityMuted
 import com.suncitypolyclinicsa.app.ui.theme.SuncityTeal
 import java.time.LocalDate
