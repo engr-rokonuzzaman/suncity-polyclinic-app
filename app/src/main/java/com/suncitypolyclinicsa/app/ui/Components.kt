@@ -84,6 +84,7 @@ import com.suncitypolyclinicsa.app.data.Prescription
 import com.suncitypolyclinicsa.app.ui.theme.SuncityAmber
 import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
 import com.suncitypolyclinicsa.app.ui.theme.SuncityGreen
+import com.suncitypolyclinicsa.app.ui.theme.SuncityLightBlue
 import com.suncitypolyclinicsa.app.ui.theme.SuncityMuted
 import com.suncitypolyclinicsa.app.ui.theme.SuncityTeal
 
