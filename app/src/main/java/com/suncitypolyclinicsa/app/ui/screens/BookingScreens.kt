@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +53,7 @@ import com.suncitypolyclinicsa.app.data.Booking
 import com.suncitypolyclinicsa.app.data.BookingKind
 import com.suncitypolyclinicsa.app.data.BookingStatus
 import com.suncitypolyclinicsa.app.data.ClinicData
+import com.suncitypolyclinicsa.app.data.ConsultationMode
 import com.suncitypolyclinicsa.app.ui.AppViewModel
 import com.suncitypolyclinicsa.app.ui.DoctorAvatar
 import com.suncitypolyclinicsa.app.ui.EmptyState
@@ -71,8 +75,12 @@ internal fun localSaudiPhone(e164: String): String =
     if (e164.startsWith("+966")) "0" + e164.removePrefix("+966") else e164
 
 @Composable
-fun BookingScreen(vm: AppViewModel, nav: NavController, doctorId: String, padding: PaddingValues) {
+fun BookingScreen(vm: AppViewModel, nav: NavController, doctorId: String, padding: PaddingValues, mode: String = "in_person") {
     val doctor = ClinicData.doctors.firstOrNull { it.id == doctorId } ?: return
+    // v2.1: consultation mode — in-person visit or video consultation
+    var consultMode by remember(mode) {
+        mutableStateOf(if (mode == "video") ConsultationMode.VIDEO else ConsultationMode.IN_PERSON)
+    }
     var date by remember { mutableStateOf(vm.draftDate) }
     var time by remember { mutableStateOf("") }
     var payment by remember { mutableStateOf("Pay at clinic") }
@@ -102,6 +110,37 @@ fun BookingScreen(vm: AppViewModel, nav: NavController, doctorId: String, paddin
                             Text("${vm.s("duty")}: ${doctor.dutyStart} – ${doctor.dutyEnd}", color = SuncityMuted, fontSize = 13.sp)
                         }
                     }
+                }
+            }
+            item { SectionTitle(vm.s("consultationMode")) }
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ModeChip(
+                        selected = consultMode == ConsultationMode.IN_PERSON,
+                        icon = Icons.Filled.Person,
+                        label = vm.s("inPersonVisit"),
+                        color = SuncityBlue,
+                        onClick = { consultMode = ConsultationMode.IN_PERSON },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ModeChip(
+                        selected = consultMode == ConsultationMode.VIDEO,
+                        icon = Icons.Filled.Videocam,
+                        label = vm.s("videoConsultation"),
+                        color = SuncityTeal,
+                        onClick = { consultMode = ConsultationMode.VIDEO },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (consultMode == ConsultationMode.VIDEO) {
+                    Text(
+                        vm.s("videoCallNote"),
+                        color = SuncityMuted, fontSize = 13.sp, lineHeight = 19.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
                 }
             }
             item { SectionTitle(vm.s("patientDetails")) }
@@ -231,7 +270,8 @@ fun BookingScreen(vm: AppViewModel, nav: NavController, doctorId: String, paddin
                     patientName = name.trim(),
                     phone = "+966" + phone.removePrefix("0"),
                     insurance = vm.profile?.insuranceProvider ?: "",
-                    paymentMethod = payment
+                    paymentMethod = payment,
+                    consultationMode = consultMode
                 )
                 vm.addBooking(booking)
                 nav.navigate("booking_success/${booking.id}") { popUpTo("home") }
@@ -273,12 +313,34 @@ fun BookingSuccessScreen(vm: AppViewModel, nav: NavController, bookingId: String
                     Text(vm.s("tokenNumber"), color = SuncityMuted)
                     Text("${booking.token}", fontSize = 56.sp, fontWeight = FontWeight.ExtraBold, color = SuncityBlue)
                     Text(booking.doctorName.ifBlank { booking.packageName.ifBlank { booking.medicalType } }, fontWeight = FontWeight.Bold)
+                    // v2.1: show whether this is an in-person or video consultation
+                    if (booking.kind == BookingKind.CONSULTATION) {
+                        Text(
+                            if (booking.consultationMode == ConsultationMode.VIDEO) vm.s("videoConsultation") else vm.s("inPersonVisit"),
+                            color = SuncityTeal, fontWeight = FontWeight.Bold, fontSize = 14.sp
+                        )
+                    }
                     Text("${booking.date} • ${booking.time}", color = SuncityMuted)
                     Spacer(Modifier.height(8.dp))
                     // v2 §3.6: reference number + SMS note + WhatsApp share
                     Text(vm.s("referenceNumber"), color = SuncityMuted, fontSize = 13.sp)
                     Text("SC-${booking.token}-${booking.date}", fontWeight = FontWeight.ExtraBold, color = SuncityBlue, fontSize = 16.sp)
                     Text(vm.s("notifyBySms"), color = SuncityMuted, fontSize = 13.sp)
+                }
+            }
+            // v2.1: video booking — say plainly the doctor calls on WhatsApp video
+            if (booking.consultationMode == ConsultationMode.VIDEO) {
+                Spacer(Modifier.height(16.dp))
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFE6F7F0)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Videocam, null, tint = SuncityTeal, modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(vm.s("videoCallNote"), fontSize = 14.sp, lineHeight = 20.sp)
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -345,6 +407,12 @@ fun MyBookingsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValue
                                 Text("${booking.date} • ${booking.time}", color = SuncityMuted, fontSize = 13.sp)
                                 Text("${vm.s("tokenNumber")}: ${booking.token} • ${booking.paymentMethod}",
                                     color = SuncityMuted, fontSize = 13.sp)
+                                if (booking.kind == BookingKind.CONSULTATION) {
+                                    Text(
+                                        if (booking.consultationMode == ConsultationMode.VIDEO) vm.s("videoConsultation") else vm.s("inPersonVisit"),
+                                        color = SuncityTeal, fontWeight = FontWeight.SemiBold, fontSize = 13.sp
+                                    )
+                                }
                                 // v2 §5.6: live token status (demo queue)
                                 if (booking.status == BookingStatus.CONFIRMED) {
                                     vm.nowServingToken()?.let { serving ->
@@ -443,5 +511,35 @@ fun MyBookingsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValue
                 TextButton(onClick = { rescheduleFor = null }) { Text(vm.s("cancel")) }
             }
         )
+    }
+}
+
+/** v2.1: in-person vs video consultation toggle chip. */
+@Composable
+private fun ModeChip(
+    selected: Boolean, icon: ImageVector, label: String, color: Color,
+    onClick: () -> Unit, modifier: Modifier = Modifier
+) {
+    Pressable(onClick = onClick, modifier = modifier) {
+        Card(
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = if (selected) color else Color.White),
+            elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 4.dp else 1.dp),
+            modifier = Modifier.fillMaxWidth().height(56.dp)
+        ) {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(icon, null, tint = if (selected) Color.White else color, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    label,
+                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center
+                )
+            }
+        }
     }
 }

@@ -103,13 +103,15 @@ class LocalStore(private val context: Context) {
     }
 
     // ---- Bookings (patient's own, persisted as simple delimited rows) ----
+    // v2.1: field 17 = consultationMode (IN_PERSON/VIDEO); older rows
+    // without it load as IN_PERSON.
     suspend fun saveBookings(list: List<Booking>) {
         val text = list.joinToString(ROW) { b ->
             listOf(
                 b.id, b.kind.name, b.doctorId, b.doctorName, b.department,
                 b.packageId, b.packageName, b.medicalType, b.date, b.time,
                 b.token.toString(), b.patientName, b.phone, b.insurance,
-                b.paymentMethod, b.status.name
+                b.paymentMethod, b.status.name, b.consultationMode.name
             ).joinToString(SEP)
         }
         context.dataStore.edit { it[KEY_BOOKINGS] = text }
@@ -128,7 +130,10 @@ class LocalStore(private val context: Context) {
                     packageName = f[6], medicalType = f[7], date = f[8], time = f[9],
                     token = f[10].toInt(), patientName = f[11], phone = f[12],
                     insurance = f[13], paymentMethod = f[14],
-                    status = BookingStatus.valueOf(f[15])
+                    status = BookingStatus.valueOf(f[15]),
+                    consultationMode = if (f.size >= 17) runCatching {
+                        ConsultationMode.valueOf(f[16])
+                    }.getOrDefault(ConsultationMode.IN_PERSON) else ConsultationMode.IN_PERSON
                 )
             }.getOrNull()
         }

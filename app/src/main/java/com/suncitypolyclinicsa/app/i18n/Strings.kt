@@ -149,7 +149,6 @@ object I18n {
         "medicalLabel" to "Medical",
         "noBookings" to "No bookings yet.",
         "sec" to "s",
-        "version" to "Version 2.0 (Phase 1 — Owner Demo)",
         "liveToday" to "Live today",
         "doctorsOnDutyToday" to "Doctors on duty today",
         "nextFreeSlot" to "Next free slot",
@@ -223,7 +222,22 @@ object I18n {
         "prepNone" to "No special preparation needed.",
         "prepUltrasound" to "Fasting is better for an abdomen ultrasound.",
         "prepXray" to "Remove metal items and jewellery for X-ray.",
-        "prepNote" to "General guidance — call the clinic on 053 453 4808 to confirm."
+        "prepNote" to "General guidance — call the clinic on 053 453 4808 to confirm.",
+        "version" to "Version 2.1 (Phase 1 — Owner Demo)",
+        "viewProfile" to "View profile",
+        "doctorProfile" to "Doctor profile",
+        "department" to "Department",
+        "inPersonVisit" to "In-person visit",
+        "videoConsultation" to "Video consultation",
+        "bookInPerson" to "Book in-person visit",
+        "bookVideo" to "Book video consultation",
+        "consultationMode" to "How do you want to consult?",
+        "videoCallNote" to "The doctor will call you on WhatsApp video at your booked time. There is no video call inside the app yet — please keep WhatsApp ready.",
+        "clinicGallery" to "Clinic gallery",
+        "businessMeeting" to "Business meeting",
+        "dentalCare" to "Dental care",
+        "clinicWelcome" to "Welcome to Suncity Polyclinic",
+        "bookVideoInfo" to "You can also choose a video consultation — the doctor will call you on WhatsApp video at the booked time."
     )
 
     private val AR = mapOf(
@@ -360,7 +374,6 @@ object I18n {
         "medicalLabel" to "فحص طبي",
         "noBookings" to "لا توجد حجوزات بعد.",
         "sec" to "ث",
-        "version" to "الإصدار ٢٫٠ (المرحلة ١ — عرض المالك)",
         "liveToday" to "مباشر اليوم",
         "doctorsOnDutyToday" to "الأطباء المناوبون اليوم",
         "nextFreeSlot" to "أقرب موعد متاح",
@@ -434,7 +447,22 @@ object I18n {
         "prepNone" to "لا يلزم تحضير خاص.",
         "prepUltrasound" to "يُفضَّل الصيام لفحص الموجات فوق الصوتية للبطن.",
         "prepXray" to "أزل الأشياء المعدنية والمجوهرات عند الأشعة.",
-        "prepNote" to "إرشادات عامة — اتصل بالعيادة 053 453 4808 للتأكيد."
+        "prepNote" to "إرشادات عامة — اتصل بالعيادة 053 453 4808 للتأكيد.",
+        "version" to "الإصدار ٢٫١ (المرحلة ١ — عرض المالك)",
+        "viewProfile" to "عرض الملف",
+        "doctorProfile" to "ملف الطبيب",
+        "department" to "القسم",
+        "inPersonVisit" to "زيارة حضورية",
+        "videoConsultation" to "استشارة فيديو",
+        "bookInPerson" to "احجز زيارة حضورية",
+        "bookVideo" to "احجز استشارة فيديو",
+        "consultationMode" to "كيف تريد الاستشارة؟",
+        "videoCallNote" to "سيتصل بك الطبيب عبر مكالمة فيديو واتساب في وقت موعدك. لا توجد مكالمة فيديو داخل التطبيق بعد — يُرجى تجهيز واتساب.",
+        "clinicGallery" to "معرض العيادة",
+        "businessMeeting" to "اجتماع عمل",
+        "dentalCare" to "رعاية الأسنان",
+        "clinicWelcome" to "أهلًا بك في مجمع سون سيتي الطبي",
+        "bookVideoInfo" to "ويمكنك أيضًا اختيار استشارة فيديو — سيتصل بك الطبيب عبر مكالمة فيديو واتساب في وقت موعدك."
     )
 
     private val BN = mapOf(
@@ -571,7 +599,6 @@ object I18n {
         "medicalLabel" to "মেডিকেল",
         "noBookings" to "এখনো কোনো বুকিং নেই।",
         "sec" to "সে",
-        "version" to "ভার্সন ২.০ (প্রথম ধাপ — মালিকের ডেমো)",
         "liveToday" to "আজ লাইভ",
         "doctorsOnDutyToday" to "আজ ডিউটিতে থাকা ডাক্তার",
         "nextFreeSlot" to "পরের খালি স্লট",
@@ -645,6 +672,21 @@ object I18n {
         "prepNone" to "কোনো বিশেষ প্রস্তুতি লাগে না।",
         "prepUltrasound" to "পেটের আল্ট্রাসাউন্ডের জন্য খালি পেটে আসা ভালো।",
         "prepXray" to "এক্স-রের জন্য ধাতব জিনিস/গয়না খুলে আসুন।",
-        "prepNote" to "সাধারণ নির্দেশনা — নিশ্চিত হতে ক্লিনিকে কল করুন 053 453 4808।"
+        "prepNote" to "সাধারণ নির্দেশনা — নিশ্চিত হতে ক্লিনিকে কল করুন 053 453 4808।",
+        "version" to "ভার্সন ২.১ (প্রথম ধাপ — মালিকের ডেমো)",
+        "viewProfile" to "প্রোফাইল দেখুন",
+        "doctorProfile" to "ডাক্তারের প্রোফাইল",
+        "department" to "বিভাগ",
+        "inPersonVisit" to "সরাসরি ভিজিট",
+        "videoConsultation" to "ভিডিও কনসাল্টেশন",
+        "bookInPerson" to "সরাসরি ভিজিট বুক করুন",
+        "bookVideo" to "ভিডিও কনসাল্টেশন বুক করুন",
+        "consultationMode" to "কীভাবে কনসাল্ট করতে চান?",
+        "videoCallNote" to "ডাক্তার বুক করা সময়ে হোয়াটসঅ্যাপ ভিডিও কলে কল করবেন। অ্যাপের ভেতরে এখনো ভিডিও কল নেই — হোয়াটসঅ্যাপ প্রস্তুত রাখুন।",
+        "clinicGallery" to "ক্লিনিক গ্যালারি",
+        "businessMeeting" to "ব্যবসায়িক মিটিং",
+        "dentalCare" to "ডেন্টাল কেয়ার",
+        "clinicWelcome" to "সানসিটি পলিক্লিনিকে স্বাগতম",
+        "bookVideoInfo" to "ভিডিও কনসাল্টেশনও বেছে নিতে পারেন — ডাক্তার বুক করা সময়ে হোয়াটসঅ্যাপ ভিডিও কলে কল করবেন।"
     )
 }

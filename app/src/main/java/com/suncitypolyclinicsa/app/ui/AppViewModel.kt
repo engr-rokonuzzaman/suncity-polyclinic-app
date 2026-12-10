@@ -560,13 +560,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ))
         }
 
-        // 21. Booking (generic).
+        // 21. Booking (generic). v2.1: also mention video consultations.
         if (has(q, "book", "বুক", "حجز", "موعد", "অ্যাপয়েন্টমেন্ট")) {
             return wrap(pick(
                 "يمكنك الحجز من تبويب «الأطباء»: اختر الطبيب ثم التاريخ والوقت، وأدخل اسمك ورقم جوالك السعودي (05xxxxxxxx)، وستحصل على رقم دور مباشرة.",
                 "You can book from the Doctors tab: pick a doctor, then a date and time, enter your name and Saudi mobile (05xxxxxxxx), and you will get a token number straight away.",
                 "ডাক্তার ট্যাব থেকে বুক করতে পারেন: ডাক্তার বেছে নিন, তারপর তারিখ ও সময়, আপনার নাম আর সৌদি মোবাইল (05xxxxxxxx) দিন — সাথে সাথেই টোকেন নম্বর পাবেন।"
-            ))
+            ) + " " + s("bookVideoInfo"))
         }
 
         // 22. Symptoms — never diagnose; send to a doctor.

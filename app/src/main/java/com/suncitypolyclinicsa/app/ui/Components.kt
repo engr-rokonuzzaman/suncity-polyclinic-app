@@ -1,5 +1,10 @@
 package com.suncitypolyclinicsa.app.ui
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,23 +13,31 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LunchDining
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.NoMeals
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
@@ -37,8 +50,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,13 +62,19 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.delay
 import com.suncitypolyclinicsa.app.R
 import com.suncitypolyclinicsa.app.data.DayPart
 import com.suncitypolyclinicsa.app.data.Doctor
@@ -147,6 +169,7 @@ fun PhotoCard3D(
             painter = painterResource(imageRes),
             contentDescription = caption,
             contentScale = ContentScale.Crop,
+            colorFilter = ColorFilter.colorMatrix(vividColorMatrix()),
             modifier = Modifier.fillMaxSize().scale(kenBurnsScale())
         )
         Box(
@@ -369,6 +392,291 @@ fun PrescriptionCard(vm: AppViewModel, rx: Prescription, onOpenPharmacy: (() -> 
                 Spacer(Modifier.height(8.dp))
                 Pressable(onClick = onOpenPharmacy) {
                     Text(vm.s("openPharmacy"), color = SuncityTeal, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                }
+            }
+        }
+    }
+}
+
+// ---- v2.1: vivid grade + glossy/futuristic treatment ----
+
+/** Vivid grade for photos — a touch more saturation and contrast so clinic
+ *  and doctor photos look sharp, clear and glossy, never dull ("মরা মরা"). */
+fun vividColorMatrix(): ColorMatrix {
+    val s = 1.3f
+    val c = 1.12f
+    val o = (1f - c) * 128f
+    val r = 0.213f + 0.787f * s
+    val g = 0.715f - 0.715f * s
+    val b = 0.072f - 0.072f * s
+    val r2 = 0.213f - 0.213f * s
+    val g2 = 0.715f + 0.285f * s
+    val b2 = 0.072f - 0.072f * s
+    val r3 = 0.213f - 0.213f * s
+    val g3 = 0.715f - 0.715f * s
+    val b3 = 0.072f + 0.928f * s
+    return ColorMatrix(
+        floatArrayOf(
+            c * r, c * g, c * b, 0f, o,
+            c * r2, c * g2, c * b2, 0f, o,
+            c * r3, c * g3, c * b3, 0f, o,
+            0f, 0f, 0f, 1f, 0f
+        )
+    )
+}
+
+/** An animated diagonal shine band sweeping across a card — the glossy
+ *  "চকচক" feel. Self-contained: measures its own width. */
+@Composable
+fun ShineSweep(modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier = modifier) {
+        val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
+        val transition = rememberInfiniteTransition(label = "shine")
+        val tx by transition.animateFloat(
+            initialValue = -widthPx * 0.6f,
+            targetValue = widthPx * 1.6f,
+            animationSpec = infiniteRepeatable(tween(3200, delayMillis = 1500), RepeatMode.Restart),
+            label = "shineTx"
+        )
+        Box(
+            Modifier.fillMaxHeight().width(110.dp)
+                .graphicsLayer { translationX = tx; rotationZ = 18f }
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.35f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+    }
+}
+
+/** Glassmorphism card — white with a glossy gradient border and a soft top
+ *  highlight. */
+@Composable
+fun GlossyCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        modifier = modifier
+            .border(
+                1.dp,
+                Brush.linearGradient(
+                    listOf(
+                        SuncityBlue.copy(alpha = 0.55f),
+                        SuncityTeal.copy(alpha = 0.55f),
+                        Color.White
+                    )
+                ),
+                RoundedCornerShape(16.dp)
+            )
+    ) {
+        Box {
+            content()
+            // top gloss highlight
+            Box(
+                Modifier.fillMaxWidth().height(10.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.9f), Color.Transparent)
+                        )
+                    )
+            )
+        }
+    }
+}
+
+/** Floating AI Doctor button — glossy gradient circle, pulsing glow ring,
+ *  white AI icon. Sits on top of the main screens; the Scaffold mirrors
+ *  it to the other side in Arabic RTL (FabPosition.End). */
+@Composable
+fun AiDoctorFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "aiFabGlow")
+    val ringScale by transition.animateFloat(
+        initialValue = 1f, targetValue = 1.35f,
+        animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Restart),
+        label = "aiFabRing"
+    )
+    val ringAlpha by transition.animateFloat(
+        initialValue = 0.55f, targetValue = 0f,
+        animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Restart),
+        label = "aiFabAlpha"
+    )
+    Pressable(onClick = onClick, modifier = modifier) {
+        Box(Modifier.size(68.dp), contentAlignment = Alignment.Center) {
+            // expanding glow ring
+            Box(
+                Modifier.size(68.dp).scale(ringScale).clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            listOf(SuncityTeal.copy(alpha = ringAlpha), Color.Transparent)
+                        )
+                    )
+            )
+            Box(
+                Modifier.size(60.dp)
+                    .shadow(10.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(listOf(SuncityBlue, SuncityTeal, SuncityLightBlue))
+                    )
+                    .border(2.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.Psychology,
+                    contentDescription = "AI Doctor",
+                    tint = Color.White,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+        }
+    }
+}
+
+/** Our Clinic hero — the real team photo, vivid-graded, with a blue-teal
+ *  glow scrim over the photo's own dark bottom (that dark area is what
+ *  made it look dull), a shine sweep and a glass caption chip. The photo
+ *  is the clinic's real team photo — never a stock photo passed off as
+ *  the clinic. */
+@Composable
+fun GlossyClinicHero(vm: AppViewModel, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth().height(230.dp)
+            .shadow(12.dp, RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(24.dp))
+            .border(
+                2.dp,
+                Brush.linearGradient(listOf(SuncityBlue, SuncityTeal, SuncityLightBlue)),
+                RoundedCornerShape(24.dp)
+            )
+    ) {
+        Image(
+            painter = painterResource(R.drawable.clinic_team),
+            contentDescription = vm.s("ourClinic"),
+            contentScale = ContentScale.Crop,
+            colorFilter = ColorFilter.colorMatrix(vividColorMatrix()),
+            modifier = Modifier.fillMaxSize().scale(kenBurnsScale())
+        )
+        // top light + blue-teal glow scrim (turns the dark bottom into glow)
+        Box(
+            Modifier.fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.18f),
+                            Color.Transparent,
+                            Color(0x660F3D91),
+                            Color(0x9900B3A6)
+                        )
+                    )
+                )
+        )
+        ShineSweep(Modifier.fillMaxSize())
+        // glass caption chip
+        Box(
+            Modifier.align(Alignment.BottomStart).padding(16.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color.White.copy(alpha = 0.22f))
+                .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Column {
+                Text(vm.s("ourClinic"), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
+                Text(
+                    "${vm.s("ourDoctorsTeam")} • ${vm.s("since2007")}",
+                    color = Color.White.copy(alpha = 0.95f), fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+/** Auto-sliding clinic gallery — one real photo after another, dot
+ *  indicators, tap to view full-screen. Captions are honest: the team
+ *  photo, real event photos, the dental unit, and the site's own welcome
+ *  image (captioned as the clinic's welcome, never as an interior). */
+@Composable
+fun ClinicGallerySlider(vm: AppViewModel, modifier: Modifier = Modifier) {
+    val slides = listOf(
+        R.drawable.clinic_team to "ourDoctorsTeam",
+        R.drawable.clinic_camp to "freeMedicalCamp",
+        R.drawable.clinic_meeting to "communityMeeting",
+        R.drawable.clinic_business to "businessMeeting",
+        R.drawable.clinic_dental to "dentalCare",
+        R.drawable.clinic_hero to "clinicWelcome"
+    )
+    val listState = rememberLazyListState()
+    var enlarged by remember { mutableStateOf<Int?>(null) }
+    // auto-advance every 4 seconds
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(4000)
+            val next = (listState.firstVisibleItemIndex + 1) % slides.size
+            listState.animateScrollToItem(next)
+        }
+    }
+    val currentPage = listState.firstVisibleItemIndex.coerceIn(0, slides.size - 1)
+    Column(modifier) {
+        LazyRow(
+            state = listState,
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            itemsIndexed(slides) { index, (res, key) ->
+                PhotoCard3D(
+                    res, vm.s(key), onClick = { enlarged = index },
+                    modifier = Modifier.width(280.dp), height = 170
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            slides.indices.forEach { i ->
+                Box(
+                    Modifier.padding(horizontal = 3.dp)
+                        .size(if (i == currentPage) 10.dp else 7.dp)
+                        .clip(CircleShape)
+                        .background(if (i == currentPage) SuncityBlue else Color(0xFFB9C9E2))
+                )
+            }
+        }
+    }
+    enlarged?.let { index ->
+        val (res, key) = slides[index]
+        Dialog(onDismissRequest = { enlarged = null }) {
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                    .background(Color.Black)
+            ) {
+                Column {
+                    Image(
+                        painter = painterResource(res),
+                        contentDescription = vm.s(key),
+                        contentScale = ContentScale.Fit,
+                        colorFilter = ColorFilter.colorMatrix(vividColorMatrix()),
+                        modifier = Modifier.fillMaxWidth().height(320.dp)
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(vm.s(key), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Pressable(onClick = { enlarged = null }) {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = vm.s("close"),
+                                tint = Color.White,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
                 }
             }
         }

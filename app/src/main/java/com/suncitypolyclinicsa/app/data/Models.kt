@@ -56,6 +56,12 @@ data class HealthPackage(
 
 enum class BookingKind { CONSULTATION, PACKAGE, MEDICAL }
 
+/** v2.1: how the consultation happens — in person at the clinic, or by
+ *  video. The video call itself is NOT in the app yet (Phase 2 backend);
+ *  a video booking means the doctor/clinic calls the patient on WhatsApp
+ *  video at the booked time — the confirmation screen must say so. */
+enum class ConsultationMode { IN_PERSON, VIDEO }
+
 enum class BookingStatus { CONFIRMED, COMPLETED, CANCELLED }
 
 data class Booking(
@@ -74,7 +80,8 @@ data class Booking(
     val phone: String,
     val insurance: String = "",
     val paymentMethod: String = "", // mada / Apple Pay / STC Pay / Pay at clinic
-    val status: BookingStatus = BookingStatus.CONFIRMED
+    val status: BookingStatus = BookingStatus.CONFIRMED,
+    val consultationMode: ConsultationMode = ConsultationMode.IN_PERSON
 )
 
 enum class ReportStatus { READY, PENDING, RELEASED }

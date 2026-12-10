@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -70,17 +72,22 @@ import com.suncitypolyclinicsa.app.data.ClinicData
 import com.suncitypolyclinicsa.app.data.Doctor
 import com.suncitypolyclinicsa.app.ui.AnimatedCounter
 import com.suncitypolyclinicsa.app.ui.AppViewModel
+import com.suncitypolyclinicsa.app.ui.ClinicGallerySlider
 import com.suncitypolyclinicsa.app.ui.DemoBanner
 import com.suncitypolyclinicsa.app.ui.DoctorAvatar
+import com.suncitypolyclinicsa.app.ui.GlossyCard
+import com.suncitypolyclinicsa.app.ui.GlossyClinicHero
 import com.suncitypolyclinicsa.app.ui.LoadingCards
 import com.suncitypolyclinicsa.app.ui.PhotoCard3D
 import com.suncitypolyclinicsa.app.ui.Pressable
 import com.suncitypolyclinicsa.app.ui.SectionTitle
+import com.suncitypolyclinicsa.app.ui.ShineSweep
 import com.suncitypolyclinicsa.app.ui.StaggeredEntrance
 import com.suncitypolyclinicsa.app.ui.animatedHeaderBrush
 import com.suncitypolyclinicsa.app.ui.kenBurnsScale
 import com.suncitypolyclinicsa.app.ui.liveDotPulse
 import com.suncitypolyclinicsa.app.ui.pulseScale
+import com.suncitypolyclinicsa.app.ui.vividColorMatrix
 import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
 import com.suncitypolyclinicsa.app.ui.theme.SuncityDanger
 import com.suncitypolyclinicsa.app.ui.theme.SuncityGreen
@@ -104,12 +111,12 @@ fun HomeScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         item {
-            // Animated gradient hero header
+            // Animated gradient hero header (v2.1: + shine sweep = glossy)
             Box(
                 modifier = Modifier.fillMaxWidth().background(brush = animatedHeaderBrush())
-                    .padding(horizontal = 20.dp, vertical = 24.dp)
             ) {
-                Column {
+                ShineSweep(Modifier.matchParentSize())
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp)) {
                     Text(
                         vm.s("appName"),
                         color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold
@@ -132,12 +139,11 @@ fun HomeScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
                 }
             }
         }
-        // v2 §3.4: real team photo hero (3D card, Ken Burns zoom)
+        // v2.1: glossy Our Clinic hero — real team photo, vivid + glow
         item {
-            PhotoCard3D(
-                R.drawable.clinic_team, vm.s("ourClinic"),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                height = 190
+            GlossyClinicHero(
+                vm,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
             )
         }
         // v2 §3.4: Live Today card
@@ -268,26 +274,10 @@ fun HomeScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
             }
         }
         item { Spacer(Modifier.height(12.dp)) }
-        item { SectionTitle(vm.s("ourClinic")) }
+        item { SectionTitle(vm.s("clinicGallery")) }
         item {
-            // v2 §3.4: clinic gallery — real photos only, honest captions
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    PhotoCard3D(R.drawable.clinic_team, vm.s("ourDoctorsTeam"),
-                        modifier = Modifier.width(260.dp), height = 150)
-                }
-                item {
-                    PhotoCard3D(R.drawable.clinic_camp, vm.s("freeMedicalCamp"),
-                        modifier = Modifier.width(260.dp), height = 150)
-                }
-                item {
-                    PhotoCard3D(R.drawable.clinic_meeting, vm.s("communityMeeting"),
-                        modifier = Modifier.width(260.dp), height = 150)
-                }
-            }
+            // v2.1: auto-sliding clinic gallery — real photos only, honest captions
+            ClinicGallerySlider(vm)
         }
         item { SectionTitle(vm.s("clinicInfo")) }
         item {
@@ -353,10 +343,8 @@ fun HomeScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
  *  many doctors are on duty right now, and the next free slot. */
 @Composable
 private fun LiveTodayCard(vm: AppViewModel, onDuty: List<Doctor>, nextSlot: String?) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    // v2.1: glossy glass card
+    GlossyCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
@@ -395,12 +383,14 @@ private fun IqamaHeroCard(vm: AppViewModel, nav: NavController) {
             painter = painterResource(R.drawable.clinic_hero),
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            colorFilter = ColorFilter.colorMatrix(vividColorMatrix()),
             modifier = Modifier.fillMaxSize().scale(kenBurnsScale())
         )
         Box(
             Modifier.fillMaxSize()
                 .background(Brush.linearGradient(listOf(Color(0xCC0F3D91), Color(0x9900B3A6))))
         )
+        ShineSweep(Modifier.fillMaxSize())
         Column(Modifier.padding(16.dp)) {
             Text(vm.s("iqamaHeroTitle"), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
             Text(vm.s("iqamaHeroSub"), color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
@@ -423,7 +413,14 @@ private fun StatCard(value: Int, label: String) {
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.border(
+            1.dp,
+            Brush.linearGradient(
+                listOf(SuncityBlue.copy(alpha = 0.4f), SuncityTeal.copy(alpha = 0.4f))
+            ),
+            RoundedCornerShape(14.dp)
+        )
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("$value", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = SuncityBlue)
@@ -488,7 +485,8 @@ fun DoctorsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) 
                 itemsIndexed(filtered) { index, doctor ->
                     StaggeredEntrance(index) {
                         val onDuty = vm.doctorOnDuty[doctor.id] ?: doctor.onDuty
-                        Pressable(onClick = { nav.navigate("booking/${doctor.id}") }) {
+                        // v2.1: tap opens the BIG doctor profile (not booking directly)
+                        Pressable(onClick = { nav.navigate("doctor/${doctor.id}") }) {
                             Card(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -512,7 +510,7 @@ fun DoctorsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) 
                                             fontWeight = FontWeight.SemiBold, fontSize = 12.sp
                                         )
                                     }
-                                    Text(vm.s("bookNow"), color = SuncityBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(vm.s("viewProfile"), color = SuncityBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 }
                             }
                         }

@@ -54,6 +54,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.suncitypolyclinicsa.app.data.Role
 import com.suncitypolyclinicsa.app.i18n.Language
+import com.suncitypolyclinicsa.app.ui.AiDoctorFab
 import com.suncitypolyclinicsa.app.ui.AppViewModel
 import com.suncitypolyclinicsa.app.ui.LoadingCards
 import com.suncitypolyclinicsa.app.ui.SuncityTopBar
@@ -63,6 +64,7 @@ import com.suncitypolyclinicsa.app.ui.screens.AuthPhoneScreen
 import com.suncitypolyclinicsa.app.ui.screens.BookingScreen
 import com.suncitypolyclinicsa.app.ui.screens.BookingSuccessScreen
 import com.suncitypolyclinicsa.app.ui.screens.ComparePackagesScreen
+import com.suncitypolyclinicsa.app.ui.screens.DoctorProfileScreen
 import com.suncitypolyclinicsa.app.ui.screens.DoctorsScreen
 import com.suncitypolyclinicsa.app.ui.screens.EmergencyScreen
 import com.suncitypolyclinicsa.app.ui.screens.HomeScreen
@@ -142,7 +144,25 @@ private fun SuncityNav(vm: AppViewModel) {
     val currentRoute = backStack?.destination?.route
     val showBottomBar = currentRoute in tabs.map { it.route }
 
+    // v2.1: floating AI Doctor button on top of the main patient screens.
+    // Hidden on auth/OTP/profile/staff/admin, on the assistant screen
+    // itself, and on emergency. FabPosition.End mirrors to the left side
+    // in Arabic RTL automatically. The Scaffold places the FAB above the
+    // bottom bar, so it never covers the sticky Confirm bar on booking.
+    val hideFabRoutes = setOf(
+        "auth_phone", "profile", "staff_login", "admin", "assistant", "emergency"
+    )
+    val showFab = currentRoute != null &&
+        currentRoute !in hideFabRoutes &&
+        !currentRoute.startsWith("otp/") &&
+        !currentRoute.startsWith("booking_success/")
+
     Scaffold(
+        floatingActionButton = {
+            if (showFab) {
+                AiDoctorFab(onClick = { nav.navigate("assistant") })
+            }
+        },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar(containerColor = Color.White) {
@@ -188,8 +208,21 @@ private fun SuncityNav(vm: AppViewModel) {
             composable("staff_login") { StaffLoginScreen(vm, nav) }
             composable("home") { HomeScreen(vm, nav, padding) }
             composable("doctors") { DoctorsScreen(vm, nav, padding) }
+            // v2.1: BIG doctor profile — tap a doctor, then book in-person or video
+            composable("doctor/{doctorId}") { entry ->
+                DoctorProfileScreen(vm, nav, entry.arguments?.getString("doctorId") ?: "", padding)
+            }
             composable("booking/{doctorId}") { entry ->
                 BookingScreen(vm, nav, entry.arguments?.getString("doctorId") ?: "", padding)
+            }
+            // v2.1: booking with a consultation mode (in_person / video)
+            composable("booking/{doctorId}/{mode}") { entry ->
+                BookingScreen(
+                    vm, nav,
+                    entry.arguments?.getString("doctorId") ?: "",
+                    padding,
+                    entry.arguments?.getString("mode") ?: "in_person"
+                )
             }
             composable("booking_success/{bookingId}") { entry ->
                 BookingSuccessScreen(vm, nav, entry.arguments?.getString("bookingId") ?: "")
