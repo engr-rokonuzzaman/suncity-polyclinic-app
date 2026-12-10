@@ -48,6 +48,7 @@ import com.suncitypolyclinicsa.app.data.RoleStore
 import com.suncitypolyclinicsa.app.data.UserProfile
 import com.suncitypolyclinicsa.app.ui.AppViewModel
 import com.suncitypolyclinicsa.app.ui.DemoBanner
+import com.suncitypolyclinicsa.app.ui.LanguagePicker
 import com.suncitypolyclinicsa.app.ui.LogoHeader
 import com.suncitypolyclinicsa.app.ui.OutlineButton
 import com.suncitypolyclinicsa.app.ui.Pressable
