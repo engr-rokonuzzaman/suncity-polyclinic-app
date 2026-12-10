@@ -92,15 +92,15 @@ fun CameraPermissionGate(vm: AppViewModel, content: @Composable () -> Unit) {
                 )
                 Spacer(Modifier.height(12.dp))
                 if (canAskAgain == false) {
-                    PrimaryButton(vm.s("openSettings")) {
+                    PrimaryButton(vm.s("openSettings"), onClick = {
                         val intent = Intent(
                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.fromParts("package", context.packageName, null)
                         )
                         context.startActivity(intent)
-                    }
+                    })
                 } else {
-                    PrimaryButton(vm.s("allowCamera")) { launcher.launch(Manifest.permission.CAMERA) }
+                    PrimaryButton(vm.s("allowCamera"), onClick = { launcher.launch(Manifest.permission.CAMERA) })
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(

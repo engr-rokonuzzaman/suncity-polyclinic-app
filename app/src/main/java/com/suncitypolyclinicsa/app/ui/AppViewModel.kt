@@ -209,8 +209,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     sealed interface VerifyResult {
         data class Report(val report: LabReport) : VerifyResult
         data class Prescription(val rx: com.suncitypolyclinicsa.app.data.Prescription) : VerifyResult
-        data class SickLeave(val leave: SickLeave) : VerifyResult
-        data class Booking(val booking: Booking) : VerifyResult
+        data class SickLeave(val leave: com.suncitypolyclinicsa.app.data.SickLeave) : VerifyResult
+        data class Booking(val booking: com.suncitypolyclinicsa.app.data.Booking) : VerifyResult
         data object NotFound : VerifyResult
     }
 

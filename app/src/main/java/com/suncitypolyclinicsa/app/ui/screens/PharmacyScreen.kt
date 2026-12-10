@@ -71,9 +71,9 @@ fun PharmacyScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues)
             item { SectionTitle(vm.s("myPrescriptions")) }
             // v2.2: scan a paper prescription with the camera.
             item {
-                PrimaryButton(vm.s("scanPrescription")) {
+                PrimaryButton(vm.s("scanPrescription"), onClick = {
                     nav.navigate("scan_prescription")
-                }
+                })
             }
             itemsIndexed(ClinicData.samplePrescriptions) { index, rx ->
                 StaggeredEntrance(index) { PrescriptionCard(vm, rx) }

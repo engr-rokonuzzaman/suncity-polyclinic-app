@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -134,15 +135,14 @@ fun VerifyScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
                                         val l = 52f
                                         val stroke = 10f
                                         val c = androidx.compose.ui.graphics.Color.White
-                                        val o = androidx.compose.ui.geometry.Offset
-                                        drawLine(c, o(0f, l), o(0f, 0f), strokeWidth = stroke)
-                                        drawLine(c, o(0f, 0f), o(l, 0f), strokeWidth = stroke)
-                                        drawLine(c, o(w - l, 0f), o(w, 0f), strokeWidth = stroke)
-                                        drawLine(c, o(w, 0f), o(w, l), strokeWidth = stroke)
-                                        drawLine(c, o(w, h - l), o(w, h), strokeWidth = stroke)
-                                        drawLine(c, o(w, h), o(w - l, h), strokeWidth = stroke)
-                                        drawLine(c, o(l, h), o(0f, h), strokeWidth = stroke)
-                                        drawLine(c, o(0f, h), o(0f, h - l), strokeWidth = stroke)
+                                        drawLine(c, Offset(0f, l), Offset(0f, 0f), strokeWidth = stroke)
+                                        drawLine(c, Offset(0f, 0f), Offset(l, 0f), strokeWidth = stroke)
+                                        drawLine(c, Offset(w - l, 0f), Offset(w, 0f), strokeWidth = stroke)
+                                        drawLine(c, Offset(w, 0f), Offset(w, l), strokeWidth = stroke)
+                                        drawLine(c, Offset(w, h - l), Offset(w, h), strokeWidth = stroke)
+                                        drawLine(c, Offset(w, h), Offset(w - l, h), strokeWidth = stroke)
+                                        drawLine(c, Offset(l, h), Offset(0f, h), strokeWidth = stroke)
+                                        drawLine(c, Offset(0f, h), Offset(0f, h - l), strokeWidth = stroke)
                                     }
                                 }
                                 Spacer(Modifier.height(8.dp))
@@ -168,9 +168,11 @@ fun VerifyScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
                     )
                 }
                 item {
-                    PrimaryButton(vm.s("lookupBtn"), enabled = query.isNotBlank()) {
-                        result = vm.lookupId(query)
-                    }
+                    PrimaryButton(
+                        vm.s("lookupBtn"),
+                        onClick = { result = vm.lookupId(query) },
+                        enabled = query.isNotBlank()
+                    )
                 }
             }
             result?.let { r ->

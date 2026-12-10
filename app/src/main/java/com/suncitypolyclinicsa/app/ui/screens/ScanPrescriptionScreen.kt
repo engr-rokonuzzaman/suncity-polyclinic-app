@@ -150,7 +150,7 @@ fun ScanPrescriptionScreen(vm: AppViewModel, nav: NavController, padding: Paddin
                 when (phase) {
                     ScanPhase.IDLE -> {
                         item {
-                            PrimaryButton(vm.s("takePhoto")) { launchCamera() }
+                            PrimaryButton(vm.s("takePhoto"), onClick = { launchCamera() })
                         }
                     }
                     ScanPhase.PROCESSING -> {
@@ -267,33 +267,34 @@ fun ScanPrescriptionScreen(vm: AppViewModel, nav: NavController, padding: Paddin
                                 ) { Text(vm.s("retakePhoto")) }
                                 PrimaryButton(
                                     vm.s(if (saved) "scanSaved" else "saveScan"),
-                                    enabled = !saved && photoFile != null,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    val file = photoFile
-                                    val result = matchResult
-                                    if (file != null) {
-                                        vm.addScannedPrescription(
-                                            ScannedPrescription(
-                                                id = "scan-${System.currentTimeMillis()}",
-                                                fileName = file.name,
-                                                date = LocalDate.now().toString(),
-                                                ocrText = result?.rawText ?: "",
-                                                matchedNames = result?.matched
-                                                    ?.map { it.displayName } ?: emptyList(),
-                                                unmatchedLines = result?.unmatchedLines
-                                                    ?: emptyList(),
-                                                status = vm.s("scanSaved")
+                                    onClick = {
+                                        val file = photoFile
+                                        val result = matchResult
+                                        if (file != null) {
+                                            vm.addScannedPrescription(
+                                                ScannedPrescription(
+                                                    id = "scan-${System.currentTimeMillis()}",
+                                                    fileName = file.name,
+                                                    date = LocalDate.now().toString(),
+                                                    ocrText = result?.rawText ?: "",
+                                                    matchedNames = result?.matched
+                                                        ?.map { it.displayName } ?: emptyList(),
+                                                    unmatchedLines = result?.unmatchedLines
+                                                        ?: emptyList(),
+                                                    status = vm.s("scanSaved")
+                                                )
                                             )
-                                        )
-                                        saved = true
-                                    }
-                                }
+                                            saved = true
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    enabled = !saved && photoFile != null
+                                )
                             }
                         }
                         if (saved) {
                             item {
-                                PrimaryButton(vm.s("back")) { nav.popBackStack() }
+                                PrimaryButton(vm.s("back"), onClick = { nav.popBackStack() })
                             }
                         }
                     }
