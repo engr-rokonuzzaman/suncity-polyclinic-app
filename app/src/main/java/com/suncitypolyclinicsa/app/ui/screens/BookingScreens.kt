@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -130,7 +131,7 @@ fun BookingScreen(vm: AppViewModel, nav: NavController, doctorId: String, paddin
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 userScrollEnabled = false
             ) {
-                androidx.compose.foundation.lazy.grid.items(slots) { slot ->
+                gridItems(slots) { slot ->
                     val selected = slot == time
                     Pressable(onClick = { time = slot }) {
                         Card(
