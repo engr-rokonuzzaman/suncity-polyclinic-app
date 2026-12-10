@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -178,6 +179,7 @@ fun HomeScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
                     Triple(vm.s("iqamaMedical"), Icons.Filled.MedicalServices, "medicals"),
                     Triple(vm.s("pharmacy"), Icons.Filled.LocalPharmacy, "pharmacy"),
                     Triple(vm.s("homeSampleRequest"), Icons.Filled.Science, "sample_collection"),
+                    Triple(vm.s("verifyTitle"), Icons.Filled.Verified, "verify"),
                     Triple(vm.s("emergency"), Icons.Filled.WarningAmber, "emergency")
                 )
                 itemsIndexed(actions) { index, (label, icon, route) ->

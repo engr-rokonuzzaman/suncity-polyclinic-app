@@ -34,6 +34,7 @@ class LocalStore(private val context: Context) {
         private val KEY_BOOKINGS = stringPreferencesKey("bookings_json")
         private val KEY_FAMILY = stringPreferencesKey("family_json")
         private val KEY_OWNER_DEMO = booleanPreferencesKey("owner_demo")
+        private val KEY_SCANS = stringPreferencesKey("scans_json")
         private const val SEP = "§"
         private const val ROW = "\n"
     }
@@ -144,6 +145,45 @@ class LocalStore(private val context: Context) {
             listOf(m.id, m.name, m.relation, m.iqamaNumber, m.dateOfBirth).joinToString(SEP)
         }
         context.dataStore.edit { it[KEY_FAMILY] = text }
+    }
+
+    // ---- v2.2: scanned prescriptions (on-device demo storage) ----
+    // Free text (OCR text, unmatched lines) is Base64-encoded so newlines
+    // and separators inside it can never break the delimited rows.
+    private fun b64(s: String): String =
+        android.util.Base64.encodeToString(s.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
+
+    private fun unb64(s: String): String = runCatching {
+        String(android.util.Base64.decode(s, android.util.Base64.NO_WRAP), Charsets.UTF_8)
+    }.getOrDefault("")
+
+    suspend fun saveScans(list: List<ScannedPrescription>) {
+        val text = list.joinToString(ROW) { s ->
+            listOf(
+                s.id, s.fileName, s.date, b64(s.ocrText),
+                s.matchedNames.joinToString("|"),
+                b64(s.unmatchedLines.joinToString("\n")),
+                s.status
+            ).joinToString(SEP)
+        }
+        context.dataStore.edit { it[KEY_SCANS] = text }
+    }
+
+    suspend fun loadScans(): List<ScannedPrescription> {
+        val text = context.dataStore.data.map { it[KEY_SCANS] ?: "" }.first()
+        if (text.isBlank()) return emptyList()
+        return text.split(ROW).mapNotNull { row ->
+            val f = row.split(SEP)
+            if (f.size < 7) return@mapNotNull null
+            runCatching {
+                ScannedPrescription(
+                    id = f[0], fileName = f[1], date = f[2], ocrText = unb64(f[3]),
+                    matchedNames = f[4].split("|").filter { it.isNotBlank() },
+                    unmatchedLines = unb64(f[5]).split("\n").filter { it.isNotBlank() },
+                    status = f[6]
+                )
+            }.getOrNull()
+        }
     }
 
     suspend fun loadFamily(): List<FamilyMember> {

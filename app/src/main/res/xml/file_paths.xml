@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v2.2: prescription photos captured by the camera are stored in the app's
+     private files/scans/ folder (on-device in demo; real cloud upload needs
+     Firebase Storage after owner approval). -->
+<paths>
+    <files-path name="scans" path="scans/" />
+</paths>

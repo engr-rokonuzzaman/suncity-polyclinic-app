@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -66,6 +67,7 @@ fun MoreScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
         Spacer(Modifier.height(16.dp))
         MenuRow(Icons.Filled.Chat, vm.s("aiDoctor")) { nav.navigate("assistant") }
         MenuRow(Icons.Filled.LocalPharmacy, vm.s("pharmacy")) { nav.navigate("pharmacy") }
+        MenuRow(Icons.Filled.Verified, vm.s("verifyTitle")) { nav.navigate("verify") }
         MenuRow(Icons.Filled.Language, vm.s("language")) { nav.navigate("settings") }
         Spacer(Modifier.height(8.dp))
         LanguagePicker(vm)

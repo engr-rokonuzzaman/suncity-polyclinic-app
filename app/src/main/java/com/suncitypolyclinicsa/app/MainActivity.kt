@@ -78,8 +78,10 @@ import com.suncitypolyclinicsa.app.ui.screens.ProfileScreen
 import com.suncitypolyclinicsa.app.ui.screens.ReportDetailScreen
 import com.suncitypolyclinicsa.app.ui.screens.ReportsScreen
 import com.suncitypolyclinicsa.app.ui.screens.SampleCollectionScreen
+import com.suncitypolyclinicsa.app.ui.screens.ScanPrescriptionScreen
 import com.suncitypolyclinicsa.app.ui.screens.SettingsScreen
 import com.suncitypolyclinicsa.app.ui.screens.StaffLoginScreen
+import com.suncitypolyclinicsa.app.ui.screens.VerifyScreen
 import com.suncitypolyclinicsa.app.ui.screens.WalletScreen
 import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
 import com.suncitypolyclinicsa.app.ui.theme.SuncityTheme
@@ -239,6 +241,9 @@ private fun SuncityNav(vm: AppViewModel) {
             composable("compare_packages") { ComparePackagesScreen(vm, nav, padding) }
             composable("sample_collection") { SampleCollectionScreen(vm, nav, padding) }
             composable("pharmacy") { PharmacyScreen(vm, nav, padding) }
+            // v2.2: prescription scan + QR verify (real camera, on-device).
+            composable("scan_prescription") { ScanPrescriptionScreen(vm, nav, padding) }
+            composable("verify") { VerifyScreen(vm, nav, padding) }
             composable("medicals") { MedicalsScreen(vm, nav, padding) }
             composable("wallet") { WalletScreen(vm, nav, padding) }
             composable("assistant") { AssistantScreen(vm, padding) }

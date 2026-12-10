@@ -323,7 +323,7 @@ private fun DoseChip(icon: ImageVector, label: String) {
 }
 
 @Composable
-private fun MedicineDoseCard(vm: AppViewModel, med: MedicineDose) {
+fun MedicineDoseCard(vm: AppViewModel, med: MedicineDose) {
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFF2F7FF)),

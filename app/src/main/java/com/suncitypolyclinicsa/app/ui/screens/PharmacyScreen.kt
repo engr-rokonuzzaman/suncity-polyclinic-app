@@ -1,13 +1,17 @@
 package com.suncitypolyclinicsa.app.ui.screens
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,21 +22,31 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.suncitypolyclinicsa.app.data.ClinicData
+import com.suncitypolyclinicsa.app.data.ScannedPrescription
 import com.suncitypolyclinicsa.app.ui.AppViewModel
 import com.suncitypolyclinicsa.app.ui.PrescriptionCard
+import com.suncitypolyclinicsa.app.ui.PrimaryButton
 import com.suncitypolyclinicsa.app.ui.SectionTitle
 import com.suncitypolyclinicsa.app.ui.StaggeredEntrance
 import com.suncitypolyclinicsa.app.ui.SuncityTopBar
+import com.suncitypolyclinicsa.app.ui.loadScanBitmap
 import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
+import com.suncitypolyclinicsa.app.ui.theme.SuncityGreen
 import com.suncitypolyclinicsa.app.ui.theme.SuncityMuted
 
 /**
@@ -55,8 +69,18 @@ fun PharmacyScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues)
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { SectionTitle(vm.s("myPrescriptions")) }
+            // v2.2: scan a paper prescription with the camera.
+            item {
+                PrimaryButton(vm.s("scanPrescription")) {
+                    nav.navigate("scan_prescription")
+                }
+            }
             itemsIndexed(ClinicData.samplePrescriptions) { index, rx ->
                 StaggeredEntrance(index) { PrescriptionCard(vm, rx) }
+            }
+            // v2.2: prescriptions scanned on this phone (on-device, demo).
+            itemsIndexed(vm.scannedPrescriptions) { index, scan ->
+                StaggeredEntrance(index) { ScannedPrescriptionCard(vm, scan) }
             }
             item { SectionTitle(vm.s("medicines")) }
             item {
@@ -102,6 +126,54 @@ fun PharmacyScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues)
                     "${vm.s("callClinic")} — 053 453 4808",
                     color = SuncityMuted, fontSize = 13.sp
                 )
+            }
+        }
+    }
+}
+
+/** v2.2: one scanned prescription — photo thumbnail, date, status, OCR result. */
+@Composable
+private fun ScannedPrescriptionCard(vm: AppViewModel, scan: ScannedPrescription) {
+    val context = LocalContext.current
+    val bitmap by produceState<Bitmap?>(initialValue = null, scan.fileName) {
+        value = loadScanBitmap(context, scan.fileName)
+    }
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            Modifier.padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap!!.asImageBitmap(),
+                    contentDescription = "Scanned prescription photo",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp))
+                )
+            }
+            Column {
+                Text(
+                    "${vm.s("scanPrescription")} • ${scan.date}",
+                    fontWeight = FontWeight.Bold, fontSize = 15.sp
+                )
+                Text(scan.status, color = SuncityGreen, fontSize = 13.sp)
+                if (scan.matchedNames.isNotEmpty()) {
+                    Text(
+                        "✓ ${scan.matchedNames.joinToString(", ")}",
+                        fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                if (scan.unmatchedLines.isNotEmpty()) {
+                    Text(
+                        "${vm.s("ocrUnmatchedTitle")}: ${scan.unmatchedLines.size}",
+                        color = SuncityMuted, fontSize = 13.sp
+                    )
+                }
             }
         }
     }

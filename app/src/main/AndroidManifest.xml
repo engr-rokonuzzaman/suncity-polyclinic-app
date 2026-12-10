@@ -3,6 +3,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- v2.2: camera for prescription scan + QR verification (runtime permission;
+         the app explains why it is needed and works without it, minus scanning). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
         android:allowBackup="true"
@@ -25,5 +29,17 @@
                  The auth domain is not yet configured (no Suncity Firebase project
                  exists yet); this filter is added only when it is linked. -->
         </activity>
+
+        <!-- v2.2: FileProvider for prescription photos (camera capture) — the
+             photos live in the app's private files/scans/ folder, on-device. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.suncitypolyclinicsa.app.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

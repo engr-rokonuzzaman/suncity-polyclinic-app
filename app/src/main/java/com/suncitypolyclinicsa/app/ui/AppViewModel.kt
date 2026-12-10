@@ -24,6 +24,8 @@ import com.suncitypolyclinicsa.app.data.LocalStore
 import com.suncitypolyclinicsa.app.data.ReportStatus
 import com.suncitypolyclinicsa.app.data.Role
 import com.suncitypolyclinicsa.app.data.SampleCollectionRequest
+import com.suncitypolyclinicsa.app.data.ScannedPrescription
+import com.suncitypolyclinicsa.app.data.SickLeave
 import com.suncitypolyclinicsa.app.data.UserProfile
 import com.suncitypolyclinicsa.app.data.isFirebaseConfigured
 import com.suncitypolyclinicsa.app.i18n.I18n
@@ -83,6 +85,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // v2 §5.2: admin can switch home sample collection requests off (UI only)
     var homeSampleEnabled by mutableStateOf(true)
 
+    // v2.2: prescriptions the patient photographed (on-device demo storage)
+    var scannedPrescriptions = mutableStateListOf<ScannedPrescription>()
+        private set
+
     var booted by mutableStateOf(false)
         private set
 
@@ -103,6 +109,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             profile = store.loadProfile()
             bookings.addAll(store.loadBookings())
             family.addAll(store.loadFamily())
+            scannedPrescriptions.addAll(store.loadScans())
             booted = true
         }
         reports.addAll(ClinicData.sampleReports)
@@ -192,6 +199,57 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** v2 §5.2: file a home sample collection REQUEST (not a booking). */
     fun requestSampleCollection(req: SampleCollectionRequest) {
         sampleRequests.add(0, req)
+    }
+
+    // ---- v2.2: Verify (QR scan + ID lookup) against on-device records ----
+    // The records are DEMO records on this phone until the clinic backend
+    // is connected (Phase C). An unknown code is NEVER a pass — it is a
+    // clear NOT VERIFIED result.
+
+    sealed interface VerifyResult {
+        data class Report(val report: LabReport) : VerifyResult
+        data class Prescription(val rx: com.suncitypolyclinicsa.app.data.Prescription) : VerifyResult
+        data class SickLeave(val leave: SickLeave) : VerifyResult
+        data class Booking(val booking: Booking) : VerifyResult
+        data object NotFound : VerifyResult
+    }
+
+    /** Looks a report / prescription / sick leave / booking up by report
+     *  id, verification code (SC-2026-XXXX / SC-RX-2026-XXX /
+     *  SC-SL-2026-XXX) or booking reference (SC-<token>-<date>) / token. */
+    fun lookupId(queryRaw: String): VerifyResult {
+        val q = queryRaw.trim().uppercase()
+        if (q.isEmpty()) return VerifyResult.NotFound
+        ClinicData.sampleReports.firstOrNull {
+            it.id.equals(q, ignoreCase = true) || it.verificationCode.equals(q, ignoreCase = true)
+        }?.let { return VerifyResult.Report(it) }
+        ClinicData.samplePrescriptions.firstOrNull {
+            it.id.equals(q, ignoreCase = true) || it.verificationCode.equals(q, ignoreCase = true)
+        }?.let { return VerifyResult.Prescription(it) }
+        ClinicData.sampleSickLeaves.firstOrNull {
+            it.verificationCode.equals(q, ignoreCase = true)
+        }?.let { return VerifyResult.SickLeave(it) }
+        (bookings + ClinicData.sampleAdminBookings).firstOrNull { b ->
+            b.id.equals(q, ignoreCase = true) ||
+                b.token.toString() == q ||
+                ("SC-${b.token}-${b.date}").equals(q, ignoreCase = true)
+        }?.let { return VerifyResult.Booking(it) }
+        return VerifyResult.NotFound
+    }
+
+    /** Verifies a scanned QR payload: pulls the Suncity code out of the
+     *  text (the QR contains the verification sentence, not just the code)
+     *  and looks it up. Anything without a known code is NOT VERIFIED. */
+    fun verifyScanned(raw: String): VerifyResult {
+        val code = Regex("SC-(?:RX-|SL-)?2026-\\d{4}", RegexOption.IGNORE_CASE)
+            .find(raw)?.value ?: return VerifyResult.NotFound
+        return lookupId(code)
+    }
+
+    /** v2.2: save a scanned prescription (photo already stored on-device). */
+    fun addScannedPrescription(scan: ScannedPrescription) {
+        scannedPrescriptions.add(0, scan)
+        viewModelScope.launch { store.saveScans(scannedPrescriptions) }
     }
 
     fun addFamilyMember(member: FamilyMember) {

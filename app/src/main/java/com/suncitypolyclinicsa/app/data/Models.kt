@@ -132,6 +132,21 @@ data class MedicineCatalogItem(
     val form: String
 )
 
+/** v2.2: a prescription the patient photographed with the camera.
+ *  Stored ON THE DEVICE in demo (files/scans/<fileName>); real cloud
+ *  upload needs Firebase Storage/Blaze (Phase C). The OCR text and the
+ *  matched/unmatched lines are kept so the patient (and the pharmacist)
+ *  can review what the app read — nothing is silently dropped. */
+data class ScannedPrescription(
+    val id: String,                 // e.g. "scan-20261211-001"
+    val fileName: String,           // image file in files/scans/
+    val date: String,               // capture date yyyy-MM-dd
+    val ocrText: String,            // raw OCR text (may be empty)
+    val matchedNames: List<String>, // medicine names matched to the catalogue
+    val unmatchedLines: List<String>, // OCR lines with no catalogue match
+    val status: String              // "Saved on device" (demo) — never "verified by pharmacy"
+)
+
 /** Home sample collection REQUEST (v2 §5.2): a request only — never a
  *  confirmed booking, because home collection is not a listed clinic
  *  service; the clinic confirms by phone. */
