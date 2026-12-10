@@ -1,0 +1,145 @@
+package com.suncitypolyclinicsa.app.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "suncity_prefs")
+
+/**
+ * On-device store (DataStore). Used for: language, the signed-in profile,
+ * the local role copy, and the patient's own bookings. Firestore replaces
+ * this as the source of truth once the clinic Firebase project is linked;
+ * the repository layer is written so the swap is a one-file change.
+ */
+class LocalStore(private val context: Context) {
+    companion object {
+        private val KEY_LANG = stringPreferencesKey("language")
+        private val KEY_UID = stringPreferencesKey("uid")
+        private val KEY_PHONE = stringPreferencesKey("phone")
+        private val KEY_NAME = stringPreferencesKey("name")
+        private val KEY_IQAMA = stringPreferencesKey("iqama")
+        private val KEY_DOB = stringPreferencesKey("dob")
+        private val KEY_GENDER = stringPreferencesKey("gender")
+        private val KEY_INSURANCE = stringPreferencesKey("insurance")
+        private val KEY_MEMBER = stringPreferencesKey("member_id")
+        private val KEY_PROFILE_DONE = booleanPreferencesKey("profile_complete")
+        private val KEY_ROLE = stringPreferencesKey("role")
+        private val KEY_BOOKINGS = stringPreferencesKey("bookings_json")
+        private val KEY_FAMILY = stringPreferencesKey("family_json")
+        private const val SEP = "§"
+        private const val ROW = "\n"
+    }
+
+    suspend fun saveLanguage(code: String) {
+        context.dataStore.edit { it[KEY_LANG] = code }
+    }
+
+    suspend fun getLanguage(): String? =
+        context.dataStore.data.map { it[KEY_LANG] }.first()
+
+    suspend fun saveProfile(profile: UserProfile) {
+        context.dataStore.edit {
+            it[KEY_UID] = profile.uid
+            it[KEY_PHONE] = profile.phoneE164
+            it[KEY_NAME] = profile.name
+            it[KEY_IQAMA] = profile.iqamaNumber
+            it[KEY_DOB] = profile.dateOfBirth
+            it[KEY_GENDER] = profile.gender
+            it[KEY_INSURANCE] = profile.insuranceProvider
+            it[KEY_MEMBER] = profile.insuranceMemberId
+            it[KEY_PROFILE_DONE] = profile.profileComplete
+            it[KEY_ROLE] = profile.role.name
+        }
+    }
+
+    suspend fun loadProfile(): UserProfile? {
+        val p = context.dataStore.data.first()
+        val phone = p[KEY_PHONE] ?: return null
+        return UserProfile(
+            uid = p[KEY_UID] ?: "local-user",
+            phoneE164 = phone,
+            name = p[KEY_NAME] ?: "",
+            iqamaNumber = p[KEY_IQAMA] ?: "",
+            dateOfBirth = p[KEY_DOB] ?: "",
+            gender = p[KEY_GENDER] ?: "",
+            insuranceProvider = p[KEY_INSURANCE] ?: "",
+            insuranceMemberId = p[KEY_MEMBER] ?: "",
+            role = runCatching { Role.valueOf(p[KEY_ROLE] ?: "PATIENT") }.getOrDefault(Role.PATIENT),
+            profileComplete = p[KEY_PROFILE_DONE] ?: false
+        )
+    }
+
+    suspend fun clearProfile() {
+        context.dataStore.edit {
+            it.remove(KEY_UID); it.remove(KEY_PHONE); it.remove(KEY_NAME)
+            it.remove(KEY_IQAMA); it.remove(KEY_DOB); it.remove(KEY_GENDER)
+            it.remove(KEY_INSURANCE); it.remove(KEY_MEMBER)
+            it.remove(KEY_PROFILE_DONE); it.remove(KEY_ROLE)
+        }
+    }
+
+    suspend fun saveRole(uid: String, role: Role) {
+        context.dataStore.edit { it[KEY_ROLE] = role.name }
+    }
+
+    suspend fun getRole(@Suppress("UNUSED_PARAMETER") uid: String): Role {
+        val p = context.dataStore.data.first()
+        return runCatching { Role.valueOf(p[KEY_ROLE] ?: "PATIENT") }.getOrDefault(Role.PATIENT)
+    }
+
+    // ---- Bookings (patient's own, persisted as simple delimited rows) ----
+    suspend fun saveBookings(list: List<Booking>) {
+        val text = list.joinToString(ROW) { b ->
+            listOf(
+                b.id, b.kind.name, b.doctorId, b.doctorName, b.department,
+                b.packageId, b.packageName, b.medicalType, b.date, b.time,
+                b.token.toString(), b.patientName, b.phone, b.insurance,
+                b.paymentMethod, b.status.name
+            ).joinToString(SEP)
+        }
+        context.dataStore.edit { it[KEY_BOOKINGS] = text }
+    }
+
+    suspend fun loadBookings(): List<Booking> {
+        val text = context.dataStore.data.map { it[KEY_BOOKINGS] ?: "" }.first()
+        if (text.isBlank()) return emptyList()
+        return text.split(ROW).mapNotNull { row ->
+            val f = row.split(SEP)
+            if (f.size < 16) return@mapNotNull null
+            runCatching {
+                Booking(
+                    id = f[0], kind = BookingKind.valueOf(f[1]), doctorId = f[2],
+                    doctorName = f[3], department = f[4], packageId = f[5],
+                    packageName = f[6], medicalType = f[7], date = f[8], time = f[9],
+                    token = f[10].toInt(), patientName = f[11], phone = f[12],
+                    insurance = f[13], paymentMethod = f[14],
+                    status = BookingStatus.valueOf(f[15])
+                )
+            }.getOrNull()
+        }
+    }
+
+    suspend fun saveFamily(list: List<FamilyMember>) {
+        val text = list.joinToString(ROW) { m ->
+            listOf(m.id, m.name, m.relation, m.iqamaNumber, m.dateOfBirth).joinToString(SEP)
+        }
+        context.dataStore.edit { it[KEY_FAMILY] = text }
+    }
+
+    suspend fun loadFamily(): List<FamilyMember> {
+        val text = context.dataStore.data.map { it[KEY_FAMILY] ?: "" }.first()
+        if (text.isBlank()) return emptyList()
+        return text.split(ROW).mapNotNull { row ->
+            val f = row.split(SEP)
+            if (f.size < 5) return@mapNotNull null
+            FamilyMember(f[0], f[1], f[2], f[3], f[4])
+        }
+    }
+}

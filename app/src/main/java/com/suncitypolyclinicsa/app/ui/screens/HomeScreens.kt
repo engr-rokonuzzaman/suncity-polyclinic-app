@@ -1,0 +1,358 @@
+package com.suncitypolyclinicsa.app.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.suncitypolyclinicsa.app.data.ClinicData
+import com.suncitypolyclinicsa.app.ui.AnimatedCounter
+import com.suncitypolyclinicsa.app.ui.AppViewModel
+import com.suncitypolyclinicsa.app.ui.DemoBanner
+import com.suncitypolyclinicsa.app.ui.DoctorAvatar
+import com.suncitypolyclinicsa.app.ui.LoadingCards
+import com.suncitypolyclinicsa.app.ui.Pressable
+import com.suncitypolyclinicsa.app.ui.SectionTitle
+import com.suncitypolyclinicsa.app.ui.StaggeredEntrance
+import com.suncitypolyclinicsa.app.ui.animatedHeaderBrush
+import com.suncitypolyclinicsa.app.ui.pulseScale
+import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
+import com.suncitypolyclinicsa.app.ui.theme.SuncityDanger
+import com.suncitypolyclinicsa.app.ui.theme.SuncityMuted
+import com.suncitypolyclinicsa.app.ui.theme.SuncityTeal
+import kotlinx.coroutines.delay
+
+fun dial(context: android.content.Context, number: String) {
+    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
+}
+
+@Composable
+fun HomeScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
+    val context = LocalContext.current
+    val upcoming = vm.bookings.firstOrNull { it.status.name == "CONFIRMED" }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(padding),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        item {
+            // Animated gradient hero header
+            Box(
+                modifier = Modifier.fillMaxWidth().background(brush = animatedHeaderBrush())
+                    .padding(horizontal = 20.dp, vertical = 24.dp)
+            ) {
+                Column {
+                    Text(
+                        vm.s("appName"),
+                        color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(vm.s("tagline"), color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
+                    Spacer(Modifier.height(6.dp))
+                    val name = vm.profile?.name?.takeIf { it.isNotBlank() }
+                    Text(
+                        if (name != null) "👋 $name" else "👋 ${vm.s("welcome")}",
+                        color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
+                    )
+                    if (vm.isDemoMode) {
+                        Spacer(Modifier.height(8.dp))
+                        Card(colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.25f)),
+                            shape = RoundedCornerShape(8.dp)) {
+                            Text(" ${vm.s("demo")} • ${vm.s("sample")} ", color = Color.White,
+                                fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            // Animated stat counters
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                StatCard(AnimatedCounter(18), vm.s("doctors"))
+                StatCard(AnimatedCounter(8), vm.s("allDepartments"))
+                StatCard(AnimatedCounter(300), "${vm.s("patientsDaily")}")
+            }
+        }
+        item { SectionTitle(vm.s("quickActions")) }
+        item {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                userScrollEnabled = false
+            ) {
+                val actions: List<Triple<String, ImageVector, String>> = listOf(
+                    Triple(vm.s("bookAppointment"), Icons.Filled.CalendarMonth, "doctors"),
+                    Triple(vm.s("findDoctor"), Icons.Filled.Search, "doctors"),
+                    Triple(vm.s("myReports"), Icons.Filled.Description, "reports"),
+                    Triple(vm.s("healthPackages"), Icons.Filled.Favorite, "packages"),
+                    Triple(vm.s("iqamaMedical"), Icons.Filled.MedicalServices, "medicals"),
+                    Triple(vm.s("emergency"), Icons.Filled.WarningAmber, "emergency")
+                )
+                itemsIndexed(actions) { index, (label, icon, route) ->
+                    StaggeredEntrance(index) {
+                        val isEmergency = route == "emergency"
+                        Pressable(onClick = { nav.navigate(route) }) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth().height(100.dp)
+                                    .scale(if (isEmergency) pulseScale() else 1f),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (isEmergency) SuncityDanger else Color.White
+                                ),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize().padding(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(icon, contentDescription = label,
+                                        tint = if (isEmergency) Color.White else SuncityBlue,
+                                        modifier = Modifier.size(28.dp))
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(label,
+                                        color = if (isEmergency) Color.White else MaterialTheme.colorScheme.onSurface,
+                                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                        textAlign = TextAlign.Center, maxLines = 2)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item { SectionTitle(vm.s("upcomingAppointment")) }
+        item {
+            if (upcoming != null) {
+                StaggeredEntrance(0) {
+                    Pressable(onClick = { nav.navigate("my_bookings") }) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFDCEBFF))
+                        ) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text(upcoming.doctorName.ifBlank { upcoming.packageName.ifBlank { upcoming.medicalType } },
+                                    fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text("${upcoming.date} • ${upcoming.time}", color = SuncityMuted)
+                                Spacer(Modifier.height(6.dp))
+                                Text("${vm.s("tokenNumber")}: ${upcoming.token}",
+                                    color = SuncityBlue, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                            }
+                        }
+                    }
+                }
+            } else {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) { Text(vm.s("noUpcoming"), modifier = Modifier.padding(16.dp), color = SuncityMuted) }
+            }
+        }
+        item { Spacer(Modifier.height(12.dp)) }
+        item { SectionTitle(vm.s("clinicInfo")) }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.LocationOn, null, tint = SuncityTeal)
+                        Text(" ${ClinicData.ADDRESS_EN}", fontSize = 14.sp)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("• ${vm.s("since2007")}  •  ${vm.s("open247")}", color = SuncityMuted, fontSize = 13.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Pressable(onClick = { dial(context, ClinicData.PHONE_CLINIC) }, modifier = Modifier.weight(1f)) {
+                            Card(colors = CardDefaults.cardColors(containerColor = SuncityBlue),
+                                shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center) {
+                                    Icon(Icons.Filled.Phone, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                    Text(" ${vm.s("callClinic")}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                        Pressable(onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ClinicData.WHATSAPP_URL)))
+                        }, modifier = Modifier.weight(1f)) {
+                            Card(colors = CardDefaults.cardColors(containerColor = SuncityTeal),
+                                shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center) {
+                                    Text(vm.s("whatsappChat"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun StatCard(value: Int, label: String) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("$value", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = SuncityBlue)
+            Text(label, fontSize = 11.sp, color = SuncityMuted, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+fun DoctorsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
+    var query by remember { mutableStateOf("") }
+    var dept by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    LaunchedEffect(query, dept) {
+        loading = true
+        delay(500) // shimmer state while the list "loads"
+        loading = false
+    }
+    val filtered = ClinicData.doctors.filter { d ->
+        (dept.isEmpty() || d.departmentId == dept) &&
+            (query.isBlank() || d.name.contains(query, ignoreCase = true) ||
+                (ClinicData.departments.firstOrNull { it.id == d.departmentId }?.nameEn?.contains(query, ignoreCase = true) == true))
+    }
+    Column(Modifier.fillMaxSize().padding(padding)) {
+        OutlinedTextField(
+            value = query, onValueChange = { query = it },
+            label = { Text(vm.s("searchPlaceholder")) },
+            leadingIcon = { Icon(Icons.Filled.Search, null) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+        androidx.compose.foundation.lazy.LazyRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item {
+                DeptChip(vm.s("allDepartments"), dept.isEmpty()) { dept = "" }
+            }
+            ClinicData.departments.forEach { d ->
+                item { DeptChip(d.nameEn, dept == d.id) { dept = d.id } }
+            }
+        }
+        if (loading) {
+            LoadingCards()
+        } else if (filtered.isEmpty()) {
+            com.suncitypolyclinicsa.app.ui.EmptyState(vm.s("noDoctors"))
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                itemsIndexed(filtered) { index, doctor ->
+                    StaggeredEntrance(index) {
+                        val onDuty = vm.doctorOnDuty[doctor.id] ?: doctor.onDuty
+                        Pressable(onClick = { nav.navigate("booking/${doctor.id}") }) {
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    DoctorAvatar(doctor)
+                                    Spacer(Modifier.size(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(doctor.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                        Text(doctor.titleEn, color = SuncityMuted, fontSize = 13.sp)
+                                        Text(
+                                            "${vm.s("duty")}: ${doctor.dutyStart} – ${doctor.dutyEnd}" +
+                                                (if (doctor.offDay.isNotEmpty()) " • ${vm.s("offDay")}: ${doctor.offDay}" else ""),
+                                            color = SuncityMuted, fontSize = 12.sp
+                                        )
+                                        Text(
+                                            if (!onDuty) vm.s("onLeave") else vm.s("onDutyNow"),
+                                            color = if (onDuty) SuncityTeal else SuncityDanger,
+                                            fontWeight = FontWeight.SemiBold, fontSize = 12.sp
+                                        )
+                                    }
+                                    Text(vm.s("bookNow"), color = SuncityBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeptChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Pressable(onClick = onClick) {
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = if (selected) SuncityBlue else Color.White
+            ),
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            Text(label, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+        }
+    }
+}

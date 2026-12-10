@@ -1,0 +1,218 @@
+package com.suncitypolyclinicsa.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Wallet
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Wallet
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.suncitypolyclinicsa.app.data.Role
+import com.suncitypolyclinicsa.app.i18n.Language
+import com.suncitypolyclinicsa.app.ui.AppViewModel
+import com.suncitypolyclinicsa.app.ui.LoadingCards
+import com.suncitypolyclinicsa.app.ui.SuncityTopBar
+import com.suncitypolyclinicsa.app.ui.screens.AdminScreen
+import com.suncitypolyclinicsa.app.ui.screens.AssistantScreen
+import com.suncitypolyclinicsa.app.ui.screens.AuthPhoneScreen
+import com.suncitypolyclinicsa.app.ui.screens.BookingScreen
+import com.suncitypolyclinicsa.app.ui.screens.BookingSuccessScreen
+import com.suncitypolyclinicsa.app.ui.screens.DoctorsScreen
+import com.suncitypolyclinicsa.app.ui.screens.EmergencyScreen
+import com.suncitypolyclinicsa.app.ui.screens.HomeScreen
+import com.suncitypolyclinicsa.app.ui.screens.MedicalsScreen
+import com.suncitypolyclinicsa.app.ui.screens.MoreScreen
+import com.suncitypolyclinicsa.app.ui.screens.MyBookingsScreen
+import com.suncitypolyclinicsa.app.ui.screens.OtpScreen
+import com.suncitypolyclinicsa.app.ui.screens.PackagesScreen
+import com.suncitypolyclinicsa.app.ui.screens.ProfileScreen
+import com.suncitypolyclinicsa.app.ui.screens.ReportDetailScreen
+import com.suncitypolyclinicsa.app.ui.screens.ReportsScreen
+import com.suncitypolyclinicsa.app.ui.screens.SettingsScreen
+import com.suncitypolyclinicsa.app.ui.screens.StaffLoginScreen
+import com.suncitypolyclinicsa.app.ui.screens.WalletScreen
+import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
+import com.suncitypolyclinicsa.app.ui.theme.SuncityTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val vm: AppViewModel = viewModel()
+            SuncityTheme {
+                // Arabic-first full RTL: the whole layout mirrors when Arabic is active.
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides
+                        if (vm.language == Language.ARABIC) LayoutDirection.Rtl else LayoutDirection.Ltr
+                ) {
+                    if (!vm.booted) {
+                        SplashScreen()
+                    } else {
+                        SuncityNav(vm)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SplashScreen() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(
+                painter = painterResource(R.drawable.suncity_logo),
+                contentDescription = "Suncity Polyclinic",
+                modifier = Modifier.size(240.dp)
+            )
+            Spacer(Modifier.height(24.dp))
+            LoadingCards()
+        }
+    }
+}
+
+private data class Tab(val route: String, val labelKey: String, val filled: androidx.compose.ui.graphics.vector.ImageVector, val outline: androidx.compose.ui.graphics.vector.ImageVector)
+
+@Composable
+private fun SuncityNav(vm: AppViewModel) {
+    val nav = rememberNavController()
+    val start = when {
+        vm.profile == null -> "auth_phone"
+        vm.profile!!.role == Role.ADMIN -> "admin"
+        !vm.profile!!.profileComplete -> "profile"
+        else -> "home"
+    }
+    val tabs = listOf(
+        Tab("home", "home", Icons.Filled.Home, Icons.Outlined.Home),
+        Tab("doctors", "doctors", Icons.Filled.MedicalServices, Icons.Outlined.MedicalServices),
+        Tab("reports", "reports", Icons.Filled.Description, Icons.Outlined.Description),
+        Tab("wallet", "wallet", Icons.Filled.Wallet, Icons.Outlined.Wallet),
+        Tab("more", "more", Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz)
+    )
+    val backStack by nav.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route
+    val showBottomBar = currentRoute in tabs.map { it.route }
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar(containerColor = Color.White) {
+                    tabs.forEach { tab ->
+                        val selected = backStack?.destination?.hierarchy?.any { it.route == tab.route } == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                nav.navigate(tab.route) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(if (selected) tab.filled else tab.outline, contentDescription = vm.s(tab.labelKey)) },
+                            label = { Text(vm.s(tab.labelKey)) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = SuncityBlue,
+                                selectedTextColor = SuncityBlue,
+                                indicatorColor = Color(0xFFDCEBFF)
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = start,
+            enterTransition = { slideInHorizontally { it } + fadeIn() },
+            exitTransition = { slideOutHorizontally { -it } + fadeOut() },
+            popEnterTransition = { slideInHorizontally { -it } + fadeIn() },
+            popExitTransition = { slideOutHorizontally { it } + fadeOut() }
+        ) {
+            composable("auth_phone") { AuthPhoneScreen(vm, nav) }
+            composable("otp/{phone}/{verificationId}") { entry ->
+                OtpScreen(vm, nav,
+                    entry.arguments?.getString("phone") ?: "",
+                    entry.arguments?.getString("verificationId") ?: "")
+            }
+            composable("profile") { ProfileScreen(vm, nav) }
+            composable("staff_login") { StaffLoginScreen(vm, nav) }
+            composable("home") { HomeScreen(vm, nav, padding) }
+            composable("doctors") { DoctorsScreen(vm, nav, padding) }
+            composable("booking/{doctorId}") { entry ->
+                BookingScreen(vm, nav, entry.arguments?.getString("doctorId") ?: "", padding)
+            }
+            composable("booking_success/{bookingId}") { entry ->
+                BookingSuccessScreen(vm, nav, entry.arguments?.getString("bookingId") ?: "")
+            }
+            composable("my_bookings") { MyBookingsScreen(vm, nav, padding) }
+            composable("reports") { ReportsScreen(vm, nav, padding) }
+            composable("report_detail/{id}") { entry ->
+                Column(Modifier.fillMaxSize().padding(padding)) {
+                    SuncityTopBar(vm.s("reports")) { nav.popBackStack() }
+                    ReportDetailScreen(vm, entry.arguments?.getString("id") ?: "", PaddingValues())
+                }
+            }
+            composable("packages") { PackagesScreen(vm, nav, padding) }
+            composable("medicals") { MedicalsScreen(vm, nav, padding) }
+            composable("wallet") { WalletScreen(vm, nav, padding) }
+            composable("assistant") { AssistantScreen(vm, padding) }
+            composable("emergency") { EmergencyScreen(vm, padding) }
+            composable("more") { MoreScreen(vm, nav, padding) }
+            composable("settings") {
+                Column(Modifier.fillMaxSize().padding(padding)) {
+                    SuncityTopBar(vm.s("settings")) { nav.popBackStack() }
+                    SettingsScreen(vm, nav, PaddingValues())
+                }
+            }
+            // Admin route: reachable ONLY via staff login with an admin role.
+            // No patient screen links here; the bottom bar never shows it.
+            composable("admin") { AdminScreen(vm, nav) }
+        }
+    }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Suncity brand colors, taken from suncitypolyclinicsa.com style.css -->
+    <color name="suncity_blue">#2F89FC</color>
+    <color name="suncity_teal">#2CBCBC</color>
+    <color name="suncity_light_blue">#78D5EF</color>
+    <color name="suncity_green">#00DC94</color>
+</resources>
