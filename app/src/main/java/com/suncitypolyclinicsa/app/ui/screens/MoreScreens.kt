@@ -110,7 +110,7 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues)
                     Text(vm.s("ownerDemo"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(vm.s("ownerDemoNote"), color = SuncityMuted, fontSize = 13.sp, lineHeight = 18.sp)
                 }
-                Switch(checked = vm.ownerDemo, onCheckedChange = { vm.setOwnerDemo(it) })
+                Switch(checked = vm.ownerDemo, onCheckedChange = { vm.changeOwnerDemo(it) })
             }
         }
         Spacer(Modifier.height(12.dp))

@@ -167,7 +167,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { store.saveBookings(bookings) }
     }
 
-    fun setOwnerDemo(on: Boolean) {
+    fun changeOwnerDemo(on: Boolean) {
         ownerDemo = on
         viewModelScope.launch { store.saveOwnerDemo(on) }
     }
