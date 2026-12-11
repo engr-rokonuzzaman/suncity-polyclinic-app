@@ -109,6 +109,8 @@ fun HomeScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
     val nextSlot = vm.nextFreeSlot()
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding),
+        // v2.3: bottom clearance so the last item clears the bottom bar + FAB.
+        contentPadding = PaddingValues(bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         item {
@@ -482,7 +484,7 @@ fun DoctorsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) 
         } else if (filtered.isEmpty()) {
             com.suncitypolyclinicsa.app.ui.EmptyState(vm.s("noDoctors"))
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 itemsIndexed(filtered) { index, doctor ->
                     StaggeredEntrance(index) {

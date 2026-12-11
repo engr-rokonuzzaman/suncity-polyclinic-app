@@ -62,10 +62,11 @@ fun PharmacyScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues)
         query.isBlank() || it.name.contains(query, ignoreCase = true)
     }
     Column(Modifier.fillMaxSize().padding(padding)) {
-        SuncityTopBar(vm.s("pharmacy")) { nav.popBackStack() }
+        // v2.3: title bar only — no in-app back button; system back does the work.
+        SuncityTopBar(vm.s("pharmacy"))
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { SectionTitle(vm.s("myPrescriptions")) }

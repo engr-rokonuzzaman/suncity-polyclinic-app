@@ -98,7 +98,7 @@ private fun bookMedical(vm: AppViewModel, nav: NavController, type: String) {
 @Composable
 fun PackagesScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
     LazyColumn(Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // v2 §5.2 + §5.5: home sample request + package comparison entry points
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -174,7 +174,7 @@ fun PackagesScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues)
 fun ComparePackagesScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
     var selected by remember { mutableStateOf(setOf<String>()) }
     LazyColumn(Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(vm.s("comparePackages"), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
             Text(vm.s("selectToCompare"), color = SuncityMuted, fontSize = 13.sp)
@@ -263,7 +263,7 @@ fun SampleCollectionScreen(vm: AppViewModel, nav: NavController, padding: Paddin
     val canSubmit = name.isNotBlank() && phoneValid && address.isNotBlank() && test.isNotBlank()
 
     LazyColumn(Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(vm.s("sampleCollectionTitle"), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
             Text(vm.s("requestSentNote"), color = SuncityMuted, fontSize = 13.sp)
@@ -301,7 +301,9 @@ fun SampleCollectionScreen(vm: AppViewModel, nav: NavController, padding: Paddin
                         OutlinedTextField(value = name, onValueChange = { name = it },
                             label = { Text(vm.s("yourName")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = phone, onValueChange = { if (it.length <= 10) phone = it.filter { c -> c.isDigit() } },
-                            label = { Text(vm.s("mobileHint")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            // v2.3: label is "Mobile number"; the example is a placeholder.
+                            label = { Text(vm.s("enterMobile")) },
+                            placeholder = { Text(vm.s("mobileHint")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         if (phone.isNotEmpty() && !phoneValid) {
                             Text(vm.s("enterValidSaudiMobile"), color = SuncityDanger, fontSize = 13.sp)
                         }
@@ -383,7 +385,7 @@ fun SampleCollectionScreen(vm: AppViewModel, nav: NavController, padding: Paddin
 @Composable
 fun MedicalsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
     LazyColumn(Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(vm.s("medicalsTitle"), fontWeight = FontWeight.Bold, fontSize = 20.sp,
                 modifier = Modifier.padding(bottom = 4.dp))
@@ -416,7 +418,7 @@ fun WalletScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
     var showForm by remember { mutableStateOf(false) }
 
     LazyColumn(Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { SectionTitle(vm.s("insuranceCards")) }
         item {
             val provider = vm.profile?.insuranceProvider?.takeIf { it.isNotBlank() }

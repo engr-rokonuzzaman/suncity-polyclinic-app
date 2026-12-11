@@ -2,6 +2,8 @@ package com.suncitypolyclinicsa.app.ui.screens
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,7 +97,11 @@ fun BookingScreen(vm: AppViewModel, nav: NavController, doctorId: String, paddin
     val days = vm.nextDays(14)
 
     Column(Modifier.fillMaxSize().padding(padding)) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            // v2.3: bottom clearance so the last field clears the FAB.
+            contentPadding = PaddingValues(bottom = 88.dp)
+        ) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -157,7 +163,9 @@ fun BookingScreen(vm: AppViewModel, nav: NavController, doctorId: String, paddin
                     }
                     OutlinedTextField(
                         value = phone, onValueChange = { if (it.length <= 10) phone = it.filter { c -> c.isDigit() } },
-                        label = { Text(vm.s("mobileHint")) }, singleLine = true,
+                        // v2.3: label is "Mobile number"; the example is a placeholder.
+                        label = { Text(vm.s("enterMobile")) },
+                        placeholder = { Text(vm.s("mobileHint")) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (phone.isNotEmpty() && !phoneValid) {
@@ -294,8 +302,9 @@ fun BookingSuccessScreen(vm: AppViewModel, nav: NavController, bookingId: String
         label = "checkPop"
     )
     androidx.compose.runtime.LaunchedEffect(Unit) { shown = true }
+    // v2.3: scrollable so the confirmation never overflows on small screens.
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -372,7 +381,7 @@ fun BookingSuccessScreen(vm: AppViewModel, nav: NavController, bookingId: String
 fun MyBookingsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
     var rescheduleFor by remember { mutableStateOf<Booking?>(null) }
     LazyColumn(Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // v2 §5.2: home sample collection requests (pending confirmation)
         if (vm.sampleRequests.isNotEmpty()) {
             item { SectionTitle(vm.s("homeSampleRequest")) }

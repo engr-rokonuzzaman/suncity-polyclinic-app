@@ -1,6 +1,8 @@
 package com.suncitypolyclinicsa.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,16 +14,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -30,7 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,6 +63,7 @@ import com.suncitypolyclinicsa.app.ui.SuncityTopBar
 import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
 import com.suncitypolyclinicsa.app.ui.theme.SuncityGreen
 import com.suncitypolyclinicsa.app.ui.theme.SuncityMuted
+import com.suncitypolyclinicsa.app.ui.theme.SuncityTeal
 
 /**
  * v2.2: Verify tab — a REAL camera QR scanner + report lookup by ID.
@@ -67,10 +80,11 @@ fun VerifyScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
     var scanKey by remember { mutableIntStateOf(0) }
 
     Column(Modifier.fillMaxSize().padding(padding)) {
-        SuncityTopBar(vm.s("verifyTitle")) { nav.popBackStack() }
+        // v2.3: title bar only — no in-app back button; the system back button does the work.
+        SuncityTopBar(vm.s("verifyTitle"))
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -105,53 +119,107 @@ fun VerifyScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
                 item {
                     if (result == null) {
                         CameraPermissionGate(vm) {
+                            // v2.3: open the camera each time the screen is entered.
+                            LaunchedEffect(Unit) { vm.qrScannerOpen = true }
                             Column {
                                 Text(
                                     vm.s("scanQrHint"),
                                     color = SuncityMuted, fontSize = 14.sp,
                                     modifier = Modifier.padding(bottom = 8.dp)
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(360.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    key(scanKey) {
-                                        QrScannerView(
-                                            onCode = { raw ->
-                                                scannedText = raw
-                                                result = vm.verifyScanned(raw)
-                                            },
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    }
-                                    // Viewfinder frame — the QR code goes inside it.
-                                    androidx.compose.foundation.Canvas(
-                                        modifier = Modifier.size(240.dp)
+                                if (vm.qrScannerOpen) {
+                                    // v2.3: compact centered framed box — NOT a full-width takeover.
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        val w = size.width
-                                        val h = size.height
-                                        val l = 52f
-                                        val stroke = 10f
-                                        val c = androidx.compose.ui.graphics.Color.White
-                                        drawLine(c, Offset(0f, l), Offset(0f, 0f), strokeWidth = stroke)
-                                        drawLine(c, Offset(0f, 0f), Offset(l, 0f), strokeWidth = stroke)
-                                        drawLine(c, Offset(w - l, 0f), Offset(w, 0f), strokeWidth = stroke)
-                                        drawLine(c, Offset(w, 0f), Offset(w, l), strokeWidth = stroke)
-                                        drawLine(c, Offset(w, h - l), Offset(w, h), strokeWidth = stroke)
-                                        drawLine(c, Offset(w, h), Offset(w - l, h), strokeWidth = stroke)
-                                        drawLine(c, Offset(l, h), Offset(0f, h), strokeWidth = stroke)
-                                        drawLine(c, Offset(0f, h), Offset(0f, h - l), strokeWidth = stroke)
+                                        Box(
+                                            modifier = Modifier
+                                                .widthIn(max = 300.dp)
+                                                .fillMaxWidth(0.85f)
+                                                .height(260.dp)
+                                                .shadow(10.dp, RoundedCornerShape(16.dp))
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .border(
+                                                    2.dp,
+                                                    Brush.linearGradient(
+                                                        listOf(SuncityBlue, SuncityTeal)
+                                                    ),
+                                                    RoundedCornerShape(16.dp)
+                                                )
+                                        ) {
+                                            key(scanKey) {
+                                                QrScannerView(
+                                                    onCode = { raw ->
+                                                        scannedText = raw
+                                                        vm.qrScannerOpen = false
+                                                        result = vm.verifyScanned(raw)
+                                                    },
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            }
+                                            // Viewfinder frame — the QR code goes inside it.
+                                            androidx.compose.foundation.Canvas(
+                                                modifier = Modifier.size(200.dp).align(Alignment.Center)
+                                            ) {
+                                                val w = size.width
+                                                val h = size.height
+                                                val l = 44f
+                                                val stroke = 8f
+                                                val c = androidx.compose.ui.graphics.Color.White
+                                                drawLine(c, Offset(0f, l), Offset(0f, 0f), strokeWidth = stroke)
+                                                drawLine(c, Offset(0f, 0f), Offset(l, 0f), strokeWidth = stroke)
+                                                drawLine(c, Offset(w - l, 0f), Offset(w, 0f), strokeWidth = stroke)
+                                                drawLine(c, Offset(w, 0f), Offset(w, l), strokeWidth = stroke)
+                                                drawLine(c, Offset(w, h - l), Offset(w, h), strokeWidth = stroke)
+                                                drawLine(c, Offset(w, h), Offset(w - l, h), strokeWidth = stroke)
+                                                drawLine(c, Offset(l, h), Offset(0f, h), strokeWidth = stroke)
+                                                drawLine(c, Offset(0f, h), Offset(0f, h - l), strokeWidth = stroke)
+                                            }
+                                            // Explicit exit: X on the box corner.
+                                            IconButton(
+                                                onClick = { vm.qrScannerOpen = false },
+                                                modifier = Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .padding(6.dp)
+                                                    .background(
+                                                        Color.Black.copy(alpha = 0.45f),
+                                                        CircleShape
+                                                    )
+                                                    .size(36.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Filled.Close,
+                                                    contentDescription = vm.s("closeCamera"),
+                                                    tint = Color.White
+                                                )
+                                            }
+                                        }
                                     }
+                                    Spacer(Modifier.height(12.dp))
+                                    // Explicit exit: full-width Close camera button.
+                                    OutlinedButton(
+                                        onClick = { vm.qrScannerOpen = false },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text(vm.s("closeCamera")) }
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        vm.s("pointCameraHint"),
+                                        color = SuncityMuted, fontSize = 13.sp,
+                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                    )
+                                } else {
+                                    // Scanner closed — offer to open it again.
+                                    PrimaryButton(
+                                        vm.s("scanAgain"),
+                                        onClick = {
+                                            result = null
+                                            scannedText = ""
+                                            scanKey++
+                                            vm.qrScannerOpen = true
+                                        }
+                                    )
                                 }
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    vm.s("pointCameraHint"),
-                                    color = Color.White, fontSize = 13.sp,
-                                    modifier = Modifier
-                                        .padding(horizontal = 4.dp)
-                                )
                             }
                         }
                     }
@@ -185,6 +253,7 @@ fun VerifyScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
                                 result = null
                                 scannedText = ""
                                 scanKey++
+                                vm.qrScannerOpen = true
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(vm.s("scanAgain")) }

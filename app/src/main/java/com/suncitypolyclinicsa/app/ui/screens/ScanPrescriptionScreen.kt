@@ -124,11 +124,12 @@ fun ScanPrescriptionScreen(vm: AppViewModel, nav: NavController, padding: Paddin
     }
 
     Column(Modifier.fillMaxSize().padding(padding)) {
-        SuncityTopBar(vm.s("scanPrescription")) { nav.popBackStack() }
+        // v2.3: title bar only — no in-app back button; system back does the work.
+        SuncityTopBar(vm.s("scanPrescription"))
         CameraPermissionGate(vm) {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
@@ -292,9 +293,15 @@ fun ScanPrescriptionScreen(vm: AppViewModel, nav: NavController, padding: Paddin
                                 )
                             }
                         }
+                        // v2.3: no in-app back button — the system back button
+                        // returns to Pharmacy after a prescription is saved.
                         if (saved) {
                             item {
-                                PrimaryButton(vm.s("back"), onClick = { nav.popBackStack() })
+                                Text(
+                                    vm.s("scanSaved"),
+                                    color = SuncityMuted, fontSize = 13.sp,
+                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                                )
                             }
                         }
                     }

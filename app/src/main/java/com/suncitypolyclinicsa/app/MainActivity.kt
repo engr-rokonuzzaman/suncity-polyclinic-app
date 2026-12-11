@@ -1,7 +1,10 @@
 package com.suncitypolyclinicsa.app
 
+import android.app.Activity
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.fadeIn
@@ -38,9 +41,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
@@ -58,6 +65,7 @@ import com.suncitypolyclinicsa.app.ui.AiDoctorFab
 import com.suncitypolyclinicsa.app.ui.AppViewModel
 import com.suncitypolyclinicsa.app.ui.LoadingCards
 import com.suncitypolyclinicsa.app.ui.SuncityTopBar
+import com.suncitypolyclinicsa.app.ui.screens.AboutScreen
 import com.suncitypolyclinicsa.app.ui.screens.AdminScreen
 import com.suncitypolyclinicsa.app.ui.screens.AssistantScreen
 import com.suncitypolyclinicsa.app.ui.screens.AuthPhoneScreen
@@ -233,7 +241,8 @@ private fun SuncityNav(vm: AppViewModel) {
             composable("reports") { ReportsScreen(vm, nav, padding) }
             composable("report_detail/{id}") { entry ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    SuncityTopBar(vm.s("reports")) { nav.popBackStack() }
+                    // v2.3: title bar only — no in-app back button.
+                    SuncityTopBar(vm.s("reports"))
                     ReportDetailScreen(vm, entry.arguments?.getString("id") ?: "", PaddingValues())
                 }
             }
@@ -251,13 +260,55 @@ private fun SuncityNav(vm: AppViewModel) {
             composable("more") { MoreScreen(vm, nav, padding) }
             composable("settings") {
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    SuncityTopBar(vm.s("settings")) { nav.popBackStack() }
+                    // v2.3: title bar only — no in-app back button.
+                    SuncityTopBar(vm.s("settings"))
                     SettingsScreen(vm, nav, PaddingValues())
                 }
             }
+            // v2.3: rich About Suncity screen (from the More tab and Settings).
+            composable("about") { AboutScreen(vm, padding) }
             // Admin route: reachable ONLY via staff login with an admin role.
             // No patient screen links here; the bottom bar never shows it.
             composable("admin") { AdminScreen(vm, nav) }
+        }
+
+        // v2.3: the SYSTEM back button does the work — there is NO in-app
+        // back button anywhere in the app. This handler is composed AFTER
+        // the NavHost, so it wins over the NavController's own back callback.
+        val context = LocalContext.current
+        var lastBackPress by remember { mutableLongStateOf(0L) }
+        val tabRoutes = tabs.map { it.route }.toSet()
+        BackHandler(enabled = true) {
+            when {
+                // Scanner open on Verify: close the camera first, stay on screen.
+                currentRoute == "verify" && vm.qrScannerOpen -> vm.qrScannerOpen = false
+                // Auth flow: never strand the user, never exit from these.
+                currentRoute == "profile" -> nav.navigate("auth_phone") {
+                    popUpTo("profile") { inclusive = true }
+                }
+                currentRoute != null && currentRoute.startsWith("otp/") -> nav.popBackStack()
+                currentRoute == "staff_login" -> nav.popBackStack()
+                // Roots: double-press to exit, never on a single press.
+                currentRoute == "home" || currentRoute == "admin" || currentRoute == "auth_phone" -> {
+                    val now = System.currentTimeMillis()
+                    if (now - lastBackPress < 2000) {
+                        (context as? Activity)?.finish()
+                    } else {
+                        lastBackPress = now
+                        Toast.makeText(context, vm.s("pressBackAgainToExit"), Toast.LENGTH_SHORT).show()
+                    }
+                }
+                // A tab other than home: go back to the home tab.
+                currentRoute != null && currentRoute in tabRoutes -> {
+                    nav.navigate("home") {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+                // Any other sub-screen: pop exactly one level.
+                currentRoute != null -> nav.popBackStack()
+            }
         }
     }
 }

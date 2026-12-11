@@ -50,7 +50,6 @@ import com.suncitypolyclinicsa.app.ui.AppViewModel
 import com.suncitypolyclinicsa.app.ui.DemoBanner
 import com.suncitypolyclinicsa.app.ui.LanguagePicker
 import com.suncitypolyclinicsa.app.ui.LogoHeader
-import com.suncitypolyclinicsa.app.ui.OutlineButton
 import com.suncitypolyclinicsa.app.ui.Pressable
 import com.suncitypolyclinicsa.app.ui.PrimaryButton
 import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
@@ -78,8 +77,8 @@ fun AuthPhoneScreen(vm: AppViewModel, nav: NavController) {
         OutlinedTextField(
             value = phone,
             onValueChange = { if (it.length <= 12) phone = it.filter { c -> c.isDigit() || c == '+' } },
-            label = { Text(vm.s("mobileHint")) },
-            prefix = { Text("+966  ", color = SuncityBlue, fontWeight = FontWeight.Bold) },
+            label = { Text(vm.s("enterMobile")) },
+            placeholder = { Text(vm.s("mobileHint")) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -94,14 +93,14 @@ fun AuthPhoneScreen(vm: AppViewModel, nav: NavController) {
             Spacer(Modifier.height(8.dp))
             PrimaryButton(vm.s("demoContinue"), enabled = !sending, onClick = {
                 val e164 = PhoneNumberUtils.normalizeSaudi(phone)
-                if (e164 == null) { error = vm.s("mobileHint"); return@PrimaryButton }
+                if (e164 == null) { error = vm.s("invalidMobile"); return@PrimaryButton }
                 vm.demoSignIn(e164)
                 nav.navigate("profile") { popUpTo("auth_phone") { inclusive = true } }
             })
         } else {
             PrimaryButton(vm.s("continueBtn"), enabled = !sending, onClick = {
                 val e164 = PhoneNumberUtils.normalizeSaudi(phone)
-                if (e164 == null) { error = vm.s("mobileHint"); return@PrimaryButton }
+                if (e164 == null) { error = vm.s("invalidMobile"); return@PrimaryButton }
                 error = ""
                 sending = true
                 FirebasePhoneAuthGateway(context).sendCode(activity, e164) { outcome ->
@@ -348,7 +347,5 @@ fun StaffLoginScreen(vm: AppViewModel, nav: NavController) {
                     .addOnFailureListener { e -> error = e.message ?: "Sign-in failed"; busy = false }
             })
         }
-        Spacer(Modifier.height(16.dp))
-        OutlineButton(vm.s("back"), onClick = { nav.popBackStack() })
     }
 }

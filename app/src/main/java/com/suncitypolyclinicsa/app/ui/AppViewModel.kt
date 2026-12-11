@@ -51,6 +51,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     var profile by mutableStateOf<UserProfile?>(null)
         private set
+
+    // v2.3: QR scanner open state, hoisted so the root system-back handler
+    // can close the scanner first (before leaving the Verify screen).
+    var qrScannerOpen by mutableStateOf(true)
+
     val isSignedIn: Boolean get() = profile != null
     val isAdmin: Boolean get() = profile?.role == Role.ADMIN
 

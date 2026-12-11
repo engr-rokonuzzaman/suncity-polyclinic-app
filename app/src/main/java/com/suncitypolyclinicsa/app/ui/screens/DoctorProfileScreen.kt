@@ -74,11 +74,14 @@ fun DoctorProfileScreen(vm: AppViewModel, nav: NavController, doctorId: String, 
 
     LazyColumn(
         Modifier.fillMaxSize().padding(padding),
+        // v2.3: bottom clearance so the last item clears the bottom bar + FAB.
+        contentPadding = PaddingValues(bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         item {
             Column {
-                SuncityTopBar(vm.s("doctorProfile")) { nav.popBackStack() }
+                // v2.3: title bar only — no in-app back button; system back does the work.
+                SuncityTopBar(vm.s("doctorProfile"))
                 // glossy gradient header with the BIG photo
                 Box(
                     modifier = Modifier.fillMaxWidth()

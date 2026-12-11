@@ -3,6 +3,8 @@ package com.suncitypolyclinicsa.app.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,7 +53,8 @@ import com.suncitypolyclinicsa.app.ui.theme.SuncityTeal
 
 @Composable
 fun MoreScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
-    Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+    // v2.3: scrollable — on smaller screens the logout button was cut off.
+    Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Card(shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             modifier = Modifier.fillMaxWidth()) {
@@ -68,6 +71,8 @@ fun MoreScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
         MenuRow(Icons.Filled.Chat, vm.s("aiDoctor")) { nav.navigate("assistant") }
         MenuRow(Icons.Filled.LocalPharmacy, vm.s("pharmacy")) { nav.navigate("pharmacy") }
         MenuRow(Icons.Filled.Verified, vm.s("verifyTitle")) { nav.navigate("verify") }
+        // v2.3: About Suncity — rich clinic info screen.
+        MenuRow(Icons.Filled.LocationOn, vm.s("aboutSuncity")) { nav.navigate("about") }
         MenuRow(Icons.Filled.Language, vm.s("language")) { nav.navigate("settings") }
         Spacer(Modifier.height(8.dp))
         LanguagePicker(vm)
@@ -76,6 +81,8 @@ fun MoreScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
             vm.signOut()
             nav.navigate("auth_phone") { popUpTo("home") { inclusive = true } }
         })
+        // v2.3: bottom clearance so the last item clears the bottom bar + FAB.
+        Spacer(Modifier.height(88.dp))
     }
 }
 
@@ -96,7 +103,8 @@ private fun MenuRow(icon: ImageVector, label: String, onClick: () -> Unit) {
 
 @Composable
 fun SettingsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
-    Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+    // v2.3: scrollable — content must never be cut off on small screens.
+    Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(vm.s("settings"), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
         Spacer(Modifier.height(12.dp))
         Text(vm.s("language"), fontWeight = FontWeight.Bold)
@@ -116,15 +124,18 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues)
             }
         }
         Spacer(Modifier.height(12.dp))
-        Card(shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                Text(vm.s("about"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Spacer(Modifier.height(6.dp))
-                Text(vm.s("aboutBody"), color = SuncityMuted, fontSize = 14.sp, lineHeight = 20.sp)
-                Spacer(Modifier.height(8.dp))
-                Text(vm.s("version"), color = SuncityMuted, fontSize = 13.sp)
+        // v2.3: the About card is a tappable entry to the About Suncity screen.
+        Pressable(onClick = { nav.navigate("about") }) {
+            Card(shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(vm.s("about"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text(vm.s("aboutBody"), color = SuncityMuted, fontSize = 14.sp, lineHeight = 20.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text(vm.s("version"), color = SuncityMuted, fontSize = 13.sp)
+                }
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -132,14 +143,17 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues)
             vm.signOut()
             nav.navigate("auth_phone") { popUpTo("home") { inclusive = true } }
         })
+        // v2.3: bottom clearance so the last item clears the bottom bar + FAB.
+        Spacer(Modifier.height(88.dp))
     }
 }
 
 @Composable
 fun EmergencyScreen(vm: AppViewModel, padding: PaddingValues) {
     val context = LocalContext.current
+    // v2.3: scrollable — the call buttons and address must stay reachable.
     Column(
-        Modifier.fillMaxSize().padding(padding).padding(24.dp),
+        Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(vm.s("emergency"), fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, color = SuncityDanger)
@@ -175,5 +189,7 @@ fun EmergencyScreen(vm: AppViewModel, padding: PaddingValues) {
             Icon(Icons.Filled.LocationOn, null, tint = SuncityTeal)
             Text(" ${ClinicData.ADDRESS_EN}", color = SuncityMuted, fontSize = 13.sp)
         }
+        // v2.3: bottom clearance so the last item clears the bottom bar + FAB.
+        Spacer(Modifier.height(88.dp))
     }
 }

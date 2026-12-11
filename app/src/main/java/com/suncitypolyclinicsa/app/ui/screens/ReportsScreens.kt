@@ -42,7 +42,7 @@ import com.suncitypolyclinicsa.app.ui.theme.SuncityTeal
 @Composable
 fun ReportsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) {
     LazyColumn(Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(bottom = 16.dp)) {
+        contentPadding = PaddingValues(bottom = 88.dp)) {
         // v2 §5.3: report-ready notices (released by the admin in demo)
         if (vm.reportNotices.isNotEmpty()) {
             item {
@@ -127,7 +127,7 @@ fun ReportsScreen(vm: AppViewModel, nav: NavController, padding: PaddingValues) 
 @Composable
 fun ReportDetailScreen(vm: AppViewModel, reportId: String, padding: PaddingValues) {
     val report = vm.reports.firstOrNull { it.id == reportId } ?: return
-    LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Card(shape = RoundedCornerShape(16.dp),
