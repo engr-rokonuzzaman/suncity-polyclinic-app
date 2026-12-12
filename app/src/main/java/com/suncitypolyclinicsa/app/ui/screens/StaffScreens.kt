@@ -561,7 +561,7 @@ private fun ReceptionistScreen(vm: AppViewModel, nav: NavController) {
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var justRegistered by remember { mutableStateOf<com.suncitypolyclinicsa.app.data.RegisteredPatient?>(null) }
-    var handedOver by remember { mutableStateListOf<String>() }
+    var handedOver = remember { mutableStateListOf<String>() }
 
     StaffScaffold(vm, nav, vm.s("receptionDesk")) {
         item { SectionHeader(vm.s("registerPatient")) }
