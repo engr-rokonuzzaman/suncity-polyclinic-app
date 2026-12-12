@@ -124,10 +124,54 @@ class FirebasePhoneAuthGateway(private val context: Context) : PhoneAuthGateway 
 
 /**
  * Role store — SME Printer Hub model: users/{uid}.role in Firestore,
- * default PATIENT on registration; an admin grants ADMIN afterwards.
- * When Firebase is not configured, roles live in local DataStore (demo).
+ * default PATIENT on registration; an admin grants a staff role
+ * afterwards. When Firebase is not configured, roles live in local
+ * DataStore (demo).
+ *
+ * v3.0: all 15 blueprint roles. The CLIENT only displays what the role
+ * allows — real enforcement is server-side on every request (blueprint
+ * Ch. 16): the backend must re-check the role on each API call, because
+ * hiding a menu in the UI is not security. Until the backend exists,
+ * role assignment here is demo-local and admin-gated in the UI.
  */
 class RoleStore(private val context: Context) {
+    /** Firestore role string <-> Role. Unknown / missing -> PATIENT. */
+    private fun roleFromString(raw: String?): Role = when (raw) {
+        "super_admin" -> Role.SUPER_ADMIN
+        "admin", "hospital_admin" -> Role.ADMIN
+        "doctor" -> Role.DOCTOR
+        "receptionist" -> Role.RECEPTIONIST
+        "lab_technician" -> Role.LAB_TECHNICIAN
+        "pathologist" -> Role.PATHOLOGIST
+        "radiologist" -> Role.RADIOLOGIST
+        "pharmacist" -> Role.PHARMACIST
+        "nurse" -> Role.NURSE
+        "accountant" -> Role.ACCOUNTANT
+        "inventory_manager" -> Role.INVENTORY_MANAGER
+        "hr_manager" -> Role.HR_MANAGER
+        "biomedical_technician" -> Role.BIOMEDICAL_TECHNICIAN
+        "branch_manager" -> Role.BRANCH_MANAGER
+        else -> Role.PATIENT
+    }
+
+    private fun roleToString(role: Role): String = when (role) {
+        Role.SUPER_ADMIN -> "super_admin"
+        Role.ADMIN -> "admin"
+        Role.DOCTOR -> "doctor"
+        Role.RECEPTIONIST -> "receptionist"
+        Role.LAB_TECHNICIAN -> "lab_technician"
+        Role.PATHOLOGIST -> "pathologist"
+        Role.RADIOLOGIST -> "radiologist"
+        Role.PHARMACIST -> "pharmacist"
+        Role.NURSE -> "nurse"
+        Role.ACCOUNTANT -> "accountant"
+        Role.INVENTORY_MANAGER -> "inventory_manager"
+        Role.HR_MANAGER -> "hr_manager"
+        Role.BIOMEDICAL_TECHNICIAN -> "biomedical_technician"
+        Role.BRANCH_MANAGER -> "branch_manager"
+        Role.PATIENT -> "patient"
+    }
+
     suspend fun getRole(uid: String): Role {
         if (isFirebaseConfigured(context)) {
             return try {
@@ -136,10 +180,7 @@ class RoleStore(private val context: Context) {
                         .addOnSuccessListener { cont.resume(it) {} }
                         .addOnFailureListener { cont.resume(null) {} }
                 }
-                when (snap?.getString("role")) {
-                    "admin" -> Role.ADMIN
-                    else -> Role.PATIENT
-                }
+                roleFromString(snap?.getString("role"))
             } catch (_: Exception) { Role.PATIENT }
         }
         return LocalStore(context).getRole(uid)

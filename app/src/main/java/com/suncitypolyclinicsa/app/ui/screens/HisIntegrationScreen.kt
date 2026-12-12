@@ -75,28 +75,24 @@ fun HisIntegrationScreen(vm: AppViewModel) {
             Text(vm.s("hisWillSync"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         itemsIndexed(StaffData.hisWillSync) { _, line ->
-            item {
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("• $line", fontSize = 13.sp, modifier = Modifier.padding(14.dp))
-                }
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("• $line", fontSize = 13.sp, modifier = Modifier.padding(14.dp))
             }
         }
         item {
             Text(vm.s("hisOpenQ"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         itemsIndexed(StaffData.hisOpenQuestions) { index, q ->
-            item {
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("${index + 1}. $q", fontSize = 13.sp, modifier = Modifier.padding(14.dp))
-                }
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("${index + 1}. $q", fontSize = 13.sp, modifier = Modifier.padding(14.dp))
             }
         }
         item {

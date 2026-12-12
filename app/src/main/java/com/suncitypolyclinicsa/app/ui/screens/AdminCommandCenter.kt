@@ -2,6 +2,7 @@ package com.suncitypolyclinicsa.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -163,7 +164,7 @@ private fun LazyListScope.panelNote(text: String) {
     item { Text(text, color = SuncityMuted, fontSize = 12.sp) }
 }
 
-private fun LazyListScope.panelCard(content: @Composable Column.() -> Unit) {
+private fun LazyListScope.panelCard(content: @Composable ColumnScope.() -> Unit) {
     item {
         Card(
             shape = RoundedCornerShape(14.dp),
@@ -178,7 +179,7 @@ private fun LazyListScope.panelCard(content: @Composable Column.() -> Unit) {
 /** Plain card for use inside itemsIndexed (where the receiver is
  *  LazyItemScope, not LazyListScope). Same look as panelCard. */
 @Composable
-private fun PanelCard(content: @Composable Column.() -> Unit) {
+private fun PanelCard(content: @Composable ColumnScope.() -> Unit) {
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),

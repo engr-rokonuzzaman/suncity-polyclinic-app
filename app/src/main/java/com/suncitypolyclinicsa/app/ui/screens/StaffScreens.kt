@@ -2,6 +2,7 @@ package com.suncitypolyclinicsa.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -162,7 +163,7 @@ private fun SectionHeader(text: String) {
 }
 
 @Composable
-private fun StaffCard(content: @Composable Column.() -> Unit) {
+private fun StaffCard(content: @Composable ColumnScope.() -> Unit) {
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
