@@ -38,6 +38,7 @@ import com.suncitypolyclinicsa.app.ui.DemoBanner
 import com.suncitypolyclinicsa.app.ui.DoctorAvatar
 import com.suncitypolyclinicsa.app.ui.OutlineButton
 import com.suncitypolyclinicsa.app.ui.Pressable
+import com.suncitypolyclinicsa.app.ui.PrimaryButton
 import com.suncitypolyclinicsa.app.ui.StaggeredEntrance
 import com.suncitypolyclinicsa.app.ui.theme.SuncityAmber
 import com.suncitypolyclinicsa.app.ui.theme.SuncityBlue
@@ -87,7 +88,7 @@ fun AdminScreen(vm: AppViewModel, nav: NavController) {
         }
         Spacer(Modifier.height(8.dp))
         when (tab) {
-            0 -> AdminDashboardTab(vm)
+            0 -> AdminDashboardTab(vm, nav)
             1 -> AdminAppointmentsTab(vm)
             2 -> AdminLabTab(vm)
             3 -> AdminInsuranceTab(vm)
@@ -103,7 +104,7 @@ fun AdminScreen(vm: AppViewModel, nav: NavController) {
 }
 
 @Composable
-private fun AdminDashboardTab(vm: AppViewModel) {
+private fun AdminDashboardTab(vm: AppViewModel, nav: NavController) {
     val todayCount = ClinicData.sampleAdminBookings.size + vm.bookings.size
     val pending = vm.approvals.count { it.status == ApprovalStatus.PENDING }
     val ready = vm.reports.count { it.status == ReportStatus.READY || it.status == ReportStatus.RELEASED }
@@ -123,6 +124,34 @@ private fun AdminDashboardTab(vm: AppViewModel) {
         item {
             if (!vm.hideSampleLabels) {
                 Text("${vm.s("sample")} • ${vm.s("aboutBody")}", color = SuncityMuted, fontSize = 12.sp)
+            }
+        }
+        // v3.0: the 8-panel command center + HIS Integration status.
+        item {
+            Card(shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(vm.s("commandCenter"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(vm.s("commandCenterDesc"), color = SuncityMuted, fontSize = 13.sp)
+                    Spacer(Modifier.height(10.dp))
+                    PrimaryButton(vm.s("commandCenter"), onClick = { nav.navigate("command_center") })
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF7E6)),
+                modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(vm.s("hisIntegration"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(vm.s("hisPending"), color = SuncityMuted, fontSize = 12.sp)
+                    }
+                    Pressable(onClick = { nav.navigate("his_integration") }) {
+                        Text(vm.s("viewDetails"), color = SuncityBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
             }
         }
         item {

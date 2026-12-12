@@ -66,6 +66,8 @@ import com.suncitypolyclinicsa.app.ui.AppViewModel
 import com.suncitypolyclinicsa.app.ui.LoadingCards
 import com.suncitypolyclinicsa.app.ui.SuncityTopBar
 import com.suncitypolyclinicsa.app.ui.screens.AboutScreen
+import com.suncitypolyclinicsa.app.ui.screens.AdminCommandCenterScreen
+import com.suncitypolyclinicsa.app.ui.screens.AdminPanelScreen
 import com.suncitypolyclinicsa.app.ui.screens.AdminScreen
 import com.suncitypolyclinicsa.app.ui.screens.AssistantScreen
 import com.suncitypolyclinicsa.app.ui.screens.AuthPhoneScreen
@@ -76,6 +78,7 @@ import com.suncitypolyclinicsa.app.ui.screens.DoctorProfileScreen
 import com.suncitypolyclinicsa.app.ui.screens.DoctorsScreen
 import com.suncitypolyclinicsa.app.ui.screens.EmergencyScreen
 import com.suncitypolyclinicsa.app.ui.screens.HomeScreen
+import com.suncitypolyclinicsa.app.ui.screens.HisIntegrationScreen
 import com.suncitypolyclinicsa.app.ui.screens.MedicalsScreen
 import com.suncitypolyclinicsa.app.ui.screens.MoreScreen
 import com.suncitypolyclinicsa.app.ui.screens.MyBookingsScreen
@@ -88,6 +91,7 @@ import com.suncitypolyclinicsa.app.ui.screens.ReportsScreen
 import com.suncitypolyclinicsa.app.ui.screens.SampleCollectionScreen
 import com.suncitypolyclinicsa.app.ui.screens.ScanPrescriptionScreen
 import com.suncitypolyclinicsa.app.ui.screens.SettingsScreen
+import com.suncitypolyclinicsa.app.ui.screens.StaffHomeScreen
 import com.suncitypolyclinicsa.app.ui.screens.StaffLoginScreen
 import com.suncitypolyclinicsa.app.ui.screens.VerifyScreen
 import com.suncitypolyclinicsa.app.ui.screens.WalletScreen
@@ -139,7 +143,8 @@ private fun SuncityNav(vm: AppViewModel) {
     val nav = rememberNavController()
     val start = when {
         vm.profile == null -> "auth_phone"
-        vm.profile!!.role == Role.ADMIN -> "admin"
+        vm.profile!!.role == Role.ADMIN || vm.profile!!.role == Role.SUPER_ADMIN -> "admin"
+        vm.profile!!.role != Role.PATIENT -> "staff_home"
         !vm.profile!!.profileComplete -> "profile"
         else -> "home"
     }
@@ -160,11 +165,13 @@ private fun SuncityNav(vm: AppViewModel) {
     // in Arabic RTL automatically. The Scaffold places the FAB above the
     // bottom bar, so it never covers the sticky Confirm bar on booking.
     val hideFabRoutes = setOf(
-        "auth_phone", "profile", "staff_login", "admin", "assistant", "emergency"
+        "auth_phone", "profile", "staff_login", "admin", "assistant", "emergency",
+        "staff_home", "command_center", "his_integration"
     )
     val showFab = currentRoute != null &&
         currentRoute !in hideFabRoutes &&
         !currentRoute.startsWith("otp/") &&
+        !currentRoute.startsWith("admin_panel/") &&
         !currentRoute.startsWith("booking_success/")
 
     Scaffold(
@@ -270,6 +277,14 @@ private fun SuncityNav(vm: AppViewModel) {
             // Admin route: reachable ONLY via staff login with an admin role.
             // No patient screen links here; the bottom bar never shows it.
             composable("admin") { AdminScreen(vm, nav) }
+            // v3.0: role dashboards (staff_home), admin command center with
+            // its 8 panels, and the HIS Integration status screen.
+            composable("staff_home") { StaffHomeScreen(vm, nav) }
+            composable("command_center") { AdminCommandCenterScreen(vm, nav) }
+            composable("admin_panel/{panel}") { entry ->
+                AdminPanelScreen(vm, nav, entry.arguments?.getString("panel") ?: "users")
+            }
+            composable("his_integration") { HisIntegrationScreen(vm) }
         }
 
         // v2.3: the SYSTEM back button does the work — there is NO in-app
@@ -289,7 +304,9 @@ private fun SuncityNav(vm: AppViewModel) {
                 currentRoute != null && currentRoute.startsWith("otp/") -> nav.popBackStack()
                 currentRoute == "staff_login" -> nav.popBackStack()
                 // Roots: double-press to exit, never on a single press.
-                currentRoute == "home" || currentRoute == "admin" || currentRoute == "auth_phone" -> {
+                currentRoute == "home" || currentRoute == "admin" ||
+                    currentRoute == "auth_phone" || currentRoute == "staff_home" ||
+                    currentRoute == "command_center" || currentRoute == "his_integration" -> {
                     val now = System.currentTimeMillis()
                     if (now - lastBackPress < 2000) {
                         (context as? Activity)?.finish()

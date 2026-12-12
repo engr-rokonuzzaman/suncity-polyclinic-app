@@ -35,6 +35,7 @@ class LocalStore(private val context: Context) {
         private val KEY_FAMILY = stringPreferencesKey("family_json")
         private val KEY_OWNER_DEMO = booleanPreferencesKey("owner_demo")
         private val KEY_SCANS = stringPreferencesKey("scans_json")
+        private val KEY_AUDIT = stringPreferencesKey("audit_json")
         private const val SEP = "§"
         private const val ROW = "\n"
     }
@@ -193,6 +194,37 @@ class LocalStore(private val context: Context) {
             val f = row.split(SEP)
             if (f.size < 5) return@mapNotNull null
             FamilyMember(f[0], f[1], f[2], f[3], f[4])
+        }
+    }
+
+    // ---- v3.0: append-only audit log ----
+    // There is deliberately NO delete/clear function: the audit log only
+    // grows. Entries are persisted so they survive app restarts; the newest
+    // 200 entries are kept on-device (older entries remain the server's
+    // job once the real backend exists).
+    suspend fun saveAudit(list: List<AuditEntry>) {
+        val text = list.takeLast(200).joinToString(ROW) { e ->
+            listOf(
+                e.id, e.timeMillis.toString(), e.actor,
+                e.actorRole.name, b64(e.action), b64(e.details)
+            ).joinToString(SEP)
+        }
+        context.dataStore.edit { it[KEY_AUDIT] = text }
+    }
+
+    suspend fun loadAudit(): List<AuditEntry> {
+        val text = context.dataStore.data.map { it[KEY_AUDIT] ?: "" }.first()
+        if (text.isBlank()) return emptyList()
+        return text.split(ROW).mapNotNull { row ->
+            val f = row.split(SEP)
+            if (f.size < 6) return@mapNotNull null
+            runCatching {
+                AuditEntry(
+                    id = f[0], timeMillis = f[1].toLong(), actor = f[2],
+                    actorRole = runCatching { Role.valueOf(f[3]) }.getOrDefault(Role.PATIENT),
+                    action = unb64(f[4]), details = unb64(f[5])
+                )
+            }.getOrNull()
         }
     }
 }

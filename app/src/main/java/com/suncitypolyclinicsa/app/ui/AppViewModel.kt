@@ -22,7 +22,22 @@ import com.suncitypolyclinicsa.app.data.FoodRule
 import com.suncitypolyclinicsa.app.data.LabReport
 import com.suncitypolyclinicsa.app.data.LocalStore
 import com.suncitypolyclinicsa.app.data.ReportStatus
+import com.suncitypolyclinicsa.app.data.Announcement
+import com.suncitypolyclinicsa.app.data.AuditEntry
+import com.suncitypolyclinicsa.app.data.EquipmentItem
+import com.suncitypolyclinicsa.app.data.ImagingOrder
+import com.suncitypolyclinicsa.app.data.ImagingStatus
+import com.suncitypolyclinicsa.app.data.InventoryItem
+import com.suncitypolyclinicsa.app.data.LabOrder
+import com.suncitypolyclinicsa.app.data.LabOrderStatus
+import com.suncitypolyclinicsa.app.data.LeaveRequest
+import com.suncitypolyclinicsa.app.data.Prescription
+import com.suncitypolyclinicsa.app.data.RegisteredPatient
+import com.suncitypolyclinicsa.app.data.Requisition
 import com.suncitypolyclinicsa.app.data.Role
+import com.suncitypolyclinicsa.app.data.StaffAccount
+import com.suncitypolyclinicsa.app.data.StaffData
+import com.suncitypolyclinicsa.app.data.VitalRecord
 import com.suncitypolyclinicsa.app.data.SampleCollectionRequest
 import com.suncitypolyclinicsa.app.data.ScannedPrescription
 import com.suncitypolyclinicsa.app.data.SickLeave
@@ -57,7 +72,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var qrScannerOpen by mutableStateOf(true)
 
     val isSignedIn: Boolean get() = profile != null
-    val isAdmin: Boolean get() = profile?.role == Role.ADMIN
+    val isAdmin: Boolean get() = profile?.role == Role.ADMIN || profile?.role == Role.SUPER_ADMIN
+    val isStaff: Boolean get() = profile?.role != null && profile?.role != Role.PATIENT
 
     var bookings = mutableStateListOf<Booking>()
         private set
@@ -94,6 +110,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var scannedPrescriptions = mutableStateListOf<ScannedPrescription>()
         private set
 
+    // ---- v3.0: super-app staff state (SAMPLE data — see StaffData) ----
+    var labOrders = mutableStateListOf<LabOrder>()
+        private set
+    var imagingOrders = mutableStateListOf<ImagingOrder>()
+        private set
+    var staffAccounts = mutableStateListOf<StaffAccount>()
+        private set
+    var inventoryItems = mutableStateListOf<InventoryItem>()
+        private set
+    var equipmentItems = mutableStateListOf<EquipmentItem>()
+        private set
+    var leaveRequests = mutableStateListOf<LeaveRequest>()
+        private set
+    var requisitions = mutableStateListOf<Requisition>()
+        private set
+    var registeredPatients = mutableStateListOf<RegisteredPatient>()
+        private set
+    var vitalRecords = mutableStateListOf<VitalRecord>()
+        private set
+    var writtenPrescriptions = mutableStateListOf<Prescription>()
+        private set
+    var dispensingLog = mutableStateListOf<String>()
+        private set
+    var announcements = mutableStateListOf<Announcement>()
+        private set
+    /** Append-only audit log (v3.0, blueprint Ch. 8/16). No delete API. */
+    var auditLog = mutableStateListOf<AuditEntry>()
+        private set
+
     var booted by mutableStateOf(false)
         private set
 
@@ -115,10 +160,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             bookings.addAll(store.loadBookings())
             family.addAll(store.loadFamily())
             scannedPrescriptions.addAll(store.loadScans())
+            auditLog.addAll(store.loadAudit())
             booted = true
         }
         reports.addAll(ClinicData.sampleReports)
         approvals.addAll(ClinicData.sampleApprovals)
+        // v3.0: staff sample data (demo only — StaffData).
+        labOrders.addAll(StaffData.sampleLabOrders)
+        imagingOrders.addAll(StaffData.sampleImagingOrders)
+        staffAccounts.addAll(StaffData.sampleStaff)
+        inventoryItems.addAll(StaffData.sampleInventory)
+        equipmentItems.addAll(StaffData.sampleEquipment)
+        leaveRequests.addAll(StaffData.sampleLeaveRequests)
+        requisitions.addAll(StaffData.sampleRequisitions)
         ClinicData.doctors.forEach { doctorOnDuty[it.id] = it.onDuty }
     }
 
@@ -160,11 +214,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      *  when Firebase is linked, staff sign-in goes through Firebase Auth and
      *  the Firestore role check instead. */
     fun demoAdminPreview() {
+        demoStaffPreview(Role.ADMIN)
+    }
+
+    /** v3.0: demo preview of ANY staff role (demo mode only — the staff
+     *  login screen labels this clearly; production roles come only from
+     *  admin assignment, never from a picker). The demo profile takes the
+     *  matching sample staff account's id/name so the own-role rule in
+     *  assignRole() can be exercised honestly in the demo. */
+    fun demoStaffPreview(role: Role) {
+        val account = StaffData.sampleStaff.firstOrNull { it.role == role }
         profile = UserProfile(
-            uid = "demo-admin", phoneE164 = "+966500000000",
-            name = "Clinic Admin (Demo)", role = Role.ADMIN, profileComplete = true
+            uid = account?.id ?: "demo-${role.name.lowercase()}",
+            phoneE164 = account?.phone ?: "+966500000000",
+            name = account?.name ?: role.name,
+            role = role, profileComplete = true
         )
         viewModelScope.launch { store.saveProfile(profile!!) }
+        audit("Demo staff sign-in", "Preview as ${role.name}")
+    }
+
+    /** v3.0: landing route for a role after sign-in. Patients go to the
+     *  patient home; admins to the command center; every other staff role
+     *  to its own dashboard (staff_home). */
+    fun routeForRole(role: Role): String = when (role) {
+        Role.PATIENT -> "home"
+        Role.ADMIN, Role.SUPER_ADMIN -> "admin"
+        else -> "staff_home"
     }
 
     fun signOut() {
@@ -280,6 +356,179 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleDoctorDuty(id: String) {
         doctorOnDuty[id] = !(doctorOnDuty[id] ?: true)
+    }
+
+    // ---- v3.0: super-app staff domain ----
+    // Audit: append-only. There is no delete/clear anywhere in the app.
+
+    /** Records one audit entry (actor = current profile). Persists to
+     *  LocalStore. Called by every staff action that changes data. */
+    fun audit(action: String, details: String) {
+        val me = profile
+        auditLog.add(
+            AuditEntry(
+                id = "au-${System.currentTimeMillis()}-${auditLog.size}",
+                timeMillis = System.currentTimeMillis(),
+                actor = me?.name?.ifBlank { "System" } ?: "System",
+                actorRole = me?.role ?: Role.PATIENT,
+                action = action, details = details
+            )
+        )
+        viewModelScope.launch { store.saveAudit(auditLog) }
+    }
+
+    /**
+     * Assigns a staff role (blueprint Ch. 3, unchangeable rules).
+     * Returns null on success, or a string KEY for the error message.
+     * - Only ADMIN / SUPER_ADMIN may assign.
+     * - SUPER_ADMIN may be granted only by an existing SUPER_ADMIN.
+     * - Nobody may change their own role.
+     * Real enforcement is server-side on every request (Ch. 16); this is
+     * the client-side gate for the demo until the backend exists.
+     */
+    fun assignRole(accountId: String, newRole: Role): String? {
+        val me = profile ?: return "adminOnlyNote"
+        if (me.role != Role.ADMIN && me.role != Role.SUPER_ADMIN) return "adminOnlyNote"
+        val idx = staffAccounts.indexOfFirst { it.id == accountId }
+        if (idx < 0) return "notFoundText"
+        val account = staffAccounts[idx]
+        if (account.id == me.uid) return "ownRoleDenied"
+        if (newRole == Role.SUPER_ADMIN && me.role != Role.SUPER_ADMIN) return "grantSuperAdminDenied"
+        if (account.role == newRole) return null
+        staffAccounts[idx] = account.copy(role = newRole)
+        audit("Role assigned", "${account.name} → ${newRole.name} (by ${me.name})")
+        return null
+    }
+
+    /** Revokes / restores a staff account's access (staff exit, Ch. 16).
+     *  Only admins. Revoked accounts cannot sign in (demo: shown inactive). */
+    fun setStaffActive(accountId: String, active: Boolean): String? {
+        val me = profile ?: return "adminOnlyNote"
+        if (me.role != Role.ADMIN && me.role != Role.SUPER_ADMIN) return "adminOnlyNote"
+        val idx = staffAccounts.indexOfFirst { it.id == accountId }
+        if (idx < 0) return "notFoundText"
+        if (staffAccounts[idx].id == me.uid) return "ownRoleDenied"
+        staffAccounts[idx] = staffAccounts[idx].copy(active = active)
+        audit(if (active) "Staff access restored" else "Staff access revoked", staffAccounts[idx].name)
+        return null
+    }
+
+    // ---- Lab flow (blueprint Ch. 9 Detail A) ----
+    fun advanceLabOrder(id: String, next: LabOrderStatus) {
+        val idx = labOrders.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        labOrders[idx] = labOrders[idx].copy(status = next)
+        audit("Lab order ${next.name}", "${labOrders[idx].patientName} — ${labOrders[idx].testName}")
+    }
+
+    fun enterLabResult(id: String, result: String, critical: Boolean) {
+        val idx = labOrders.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        labOrders[idx] = labOrders[idx].copy(
+            status = LabOrderStatus.RESULT_ENTERED, resultText = result, critical = critical
+        )
+        audit("Lab result entered", "${labOrders[idx].patientName} — ${labOrders[idx].testName}")
+        if (critical) audit(
+            "Critical value alert",
+            "${labOrders[idx].patientName} — ${labOrders[idx].testName}: pathologist and doctor notified (demo)"
+        )
+    }
+
+    /**
+     * Pathologist approves a lab order: the linked patient report is
+     * RELEASED (so it appears in the patient's Reports with QR
+     * verification). Without approval no report reaches the patient.
+     */
+    fun approveLabOrder(id: String) {
+        val idx = labOrders.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        val order = labOrders[idx]
+        labOrders[idx] = order.copy(status = LabOrderStatus.APPROVED)
+        if (order.reportId.isNotEmpty()) releaseReport(order.reportId)
+        audit("Lab report approved & released", "${order.patientName} — ${order.testName}")
+    }
+
+    fun returnLabOrder(id: String, reason: String) {
+        val idx = labOrders.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        labOrders[idx] = labOrders[idx].copy(status = LabOrderStatus.RETURNED, returnReason = reason)
+        audit("Lab report returned for correction", "${labOrders[idx].patientName} — ${labOrders[idx].testName}: $reason")
+    }
+
+    // ---- Imaging flow (blueprint Ch. 9 Detail A) ----
+    fun submitImagingReport(id: String, text: String) {
+        val idx = imagingOrders.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        imagingOrders[idx] = imagingOrders[idx].copy(status = ImagingStatus.REPORTED, reportText = text)
+        audit("Imaging report written", "${imagingOrders[idx].patientName} — ${imagingOrders[idx].studyName}")
+    }
+
+    fun approveImaging(id: String) {
+        val idx = imagingOrders.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        imagingOrders[idx] = imagingOrders[idx].copy(status = ImagingStatus.APPROVED)
+        audit("Imaging report approved & signed", "${imagingOrders[idx].patientName} — ${imagingOrders[idx].studyName}")
+    }
+
+    // ---- Doctor workspace ----
+    fun addWrittenPrescription(rx: Prescription) {
+        writtenPrescriptions.add(0, rx)
+        audit("E-prescription written", "${rx.doctorName} — ${rx.verificationCode}")
+    }
+
+    // ---- Pharmacy ----
+    fun dispensePrescription(rxId: String) {
+        val label = "$rxId • ${s("dispensed")} • ${profile?.name ?: ""}"
+        if (label !in dispensingLog) dispensingLog.add(0, label)
+        audit("Prescription dispensed", rxId)
+    }
+
+    // ---- Reception ----
+    fun registerPatient(name: String, phone: String): RegisteredPatient {
+        val healthId = "SC-2026-%04d".format(1000 + registeredPatients.size + 1)
+        val p = RegisteredPatient(
+            id = "reg-${System.currentTimeMillis()}",
+            name = name, phone = phone, healthId = healthId,
+            date = LocalDate.now().toString()
+        )
+        registeredPatients.add(0, p)
+        audit("Patient registered", "$name — $healthId")
+        return p
+    }
+
+    // ---- Nursing ----
+    fun addVitalRecord(record: VitalRecord) {
+        vitalRecords.add(0, record)
+        audit("Vitals recorded", "${record.patientName} — BP ${record.bloodPressure}")
+    }
+
+    // ---- HR / Inventory back office ----
+    fun decideLeave(id: String, approved: Boolean) {
+        val idx = leaveRequests.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        leaveRequests[idx] = leaveRequests[idx].copy(
+            status = if (approved) ApprovalStatus.APPROVED else ApprovalStatus.REJECTED
+        )
+        audit("Leave ${if (approved) "approved" else "rejected"}",
+            "${leaveRequests[idx].staffName} — ${leaveRequests[idx].days} days")
+    }
+
+    fun decideRequisition(id: String, approved: Boolean) {
+        val idx = requisitions.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        requisitions[idx] = requisitions[idx].copy(
+            status = if (approved) ApprovalStatus.APPROVED else ApprovalStatus.REJECTED
+        )
+        audit("Requisition ${if (approved) "approved" else "rejected"}",
+            "${requisitions[idx].item} × ${requisitions[idx].quantity}")
+    }
+
+    fun addAnnouncement(title: String, body: String) {
+        announcements.add(
+            0,
+            Announcement("an-${System.currentTimeMillis()}", title, body, LocalDate.now().toString())
+        )
+        audit("Announcement sent", title)
     }
 
     // ---- Dates: Gregorian + Hijri (both shown on the booking date strip) ----

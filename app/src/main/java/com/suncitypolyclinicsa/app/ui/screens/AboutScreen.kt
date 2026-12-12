@@ -265,6 +265,19 @@ fun AboutScreen(vm: AppViewModel, padding: PaddingValues) {
                 )
             }
         }
+        // Developer credit — SUBTLE ONLY (user instruction 2026-12-12):
+        // About screen bottom, one single line of small muted grey text.
+        // No logo, no badge, no colour highlight, no bold, no watermark,
+        // and nowhere else in the app.
+        item {
+            Text(
+                vm.s("developerCredit"),
+                fontSize = 11.sp,
+                color = SuncityMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)
+            )
+        }
     }
 }
 

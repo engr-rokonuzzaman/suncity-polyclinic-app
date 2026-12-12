@@ -1,9 +1,26 @@
 package com.suncitypolyclinicsa.app.data
 
 /** Roles mirror the SME Printer Hub system: everyone registers as PATIENT;
- *  an admin grants the ADMIN role afterwards (Firestore users/{uid}.role).
- *  The admin UI renders ONLY for Role.ADMIN — patients never see it. */
-enum class Role { PATIENT, ADMIN }
+ *  an admin grants a staff role afterwards (Firestore users/{uid}.role).
+ *  v3.0: all 15 blueprint roles (Chapter 3). A user NEVER picks their own
+ *  role — public registration is always PATIENT; staff roles come only
+ *  from admin assignment. The role UI renders ONLY for that role — a
+ *  patient never sees staff screens, and staff never see another role's
+ *  dashboard. ADMIN is the Hospital Admin; SUPER_ADMIN is the separate
+ *  full-system administrator (only an existing Super Admin can grant it). */
+enum class Role {
+    PATIENT, DOCTOR, SUPER_ADMIN, ADMIN, RECEPTIONIST, LAB_TECHNICIAN,
+    PATHOLOGIST, RADIOLOGIST, PHARMACIST, NURSE, ACCOUNTANT,
+    INVENTORY_MANAGER, HR_MANAGER, BIOMEDICAL_TECHNICIAN, BRANCH_MANAGER
+}
+
+/** Staff roles (every role except PATIENT). */
+val STAFF_ROLES = listOf(
+    Role.DOCTOR, Role.SUPER_ADMIN, Role.ADMIN, Role.RECEPTIONIST,
+    Role.LAB_TECHNICIAN, Role.PATHOLOGIST, Role.RADIOLOGIST, Role.PHARMACIST,
+    Role.NURSE, Role.ACCOUNTANT, Role.INVENTORY_MANAGER, Role.HR_MANAGER,
+    Role.BIOMEDICAL_TECHNICIAN, Role.BRANCH_MANAGER
+)
 
 /** Patient profile. iqamaNumber is COLLECTED for clinic records only — it is
  *  NOT verified against any government database (real Iqama verification needs

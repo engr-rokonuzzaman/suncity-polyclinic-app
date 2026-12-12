@@ -169,13 +169,25 @@ class RoleStore(private val context: Context) {
     }
 
     suspend fun grantAdmin(uid: String) {
+        grantRole(uid, Role.ADMIN)
+    }
+
+    /**
+     * v3.0: grant ANY staff role. Called only from the admin command
+     * center, which enforces the blueprint rules BEFORE calling here:
+     * only an admin may grant, only an existing Super Admin may grant
+     * SUPER_ADMIN, and nobody may change their own role. This function
+     * itself never grants from a patient self-service path — new public
+     * registrations always go through registerPatient (PATIENT only).
+     */
+    suspend fun grantRole(uid: String, role: Role) {
         if (isFirebaseConfigured(context)) {
             try {
                 FirebaseFirestore.getInstance().collection("users").document(uid)
-                    .update("role", "admin")
+                    .update("role", roleToString(role))
             } catch (_: Exception) { /* fall through to local */ }
         }
-        LocalStore(context).saveRole(uid, Role.ADMIN)
+        LocalStore(context).saveRole(uid, role)
     }
 
 }

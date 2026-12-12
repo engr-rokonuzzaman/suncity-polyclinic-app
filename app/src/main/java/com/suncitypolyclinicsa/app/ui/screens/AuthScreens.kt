@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -45,6 +46,7 @@ import com.suncitypolyclinicsa.app.data.OtpOutcome
 import com.suncitypolyclinicsa.app.data.PhoneNumberUtils
 import com.suncitypolyclinicsa.app.data.Role
 import com.suncitypolyclinicsa.app.data.RoleStore
+import com.suncitypolyclinicsa.app.data.STAFF_ROLES
 import com.suncitypolyclinicsa.app.data.UserProfile
 import com.suncitypolyclinicsa.app.ui.AppViewModel
 import com.suncitypolyclinicsa.app.ui.DemoBanner
@@ -303,10 +305,24 @@ fun StaffLoginScreen(vm: AppViewModel, nav: NavController) {
         if (vm.isDemoMode) {
             DemoBanner(vm.s("demoModeTitle") + "\n" + vm.s("demoModeBody"))
             Spacer(Modifier.height(8.dp))
-            // Demo preview of the admin dashboard — clearly labelled, no fake login.
-            PrimaryButton(vm.s("adminDashboard") + " (${vm.s("demo")})", onClick = {
-                vm.demoAdminPreview()
-                nav.navigate("admin") { popUpTo("auth_phone") { inclusive = true } }
+            // v3.0: demo preview of ANY staff role — clearly labelled, no
+            // fake login. In production, roles come only from admin
+            // assignment after invitation + verification (blueprint Ch. 4);
+            // nobody picks their own role.
+            Text(vm.s("chooseDemoRole"), fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            var demoRole by remember { mutableStateOf(Role.ADMIN) }
+            STAFF_ROLES.forEach { role ->
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()) {
+                    Checkbox(checked = demoRole == role, onCheckedChange = { demoRole = role })
+                    Text(vm.s(roleKey(role)), fontSize = 14.sp)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            PrimaryButton(vm.s("previewDashboard") + " (${vm.s("demo")})", onClick = {
+                vm.demoStaffPreview(demoRole)
+                nav.navigate(vm.routeForRole(demoRole)) { popUpTo("auth_phone") { inclusive = true } }
             })
         } else {
             OutlinedTextField(value = email, onValueChange = { email = it },
@@ -328,18 +344,22 @@ fun StaffLoginScreen(vm: AppViewModel, nav: NavController) {
                     .addOnSuccessListener { result ->
                         scope.launch {
                             val uid = result.user?.uid ?: ""
-                            if (RoleStore(context).getRole(uid) == Role.ADMIN) {
+                            // v3.0: any staff role may sign in here; the
+                            // Firestore role decides the dashboard. Patients
+                            // are NOT staff — they use the OTP patient flow.
+                            val role = RoleStore(context).getRole(uid)
+                            if (role == Role.PATIENT) {
+                                error = vm.s("adminOnlyNote")
+                                FirebaseAuth.getInstance().signOut()
+                            } else {
                                 vm.setSignedInProfile(
                                     UserProfile(
                                         uid = uid, phoneE164 = "",
                                         name = email.substringBefore("@"),
-                                        role = Role.ADMIN, profileComplete = true
+                                        role = role, profileComplete = true
                                     )
                                 )
-                                nav.navigate("admin") { popUpTo("auth_phone") { inclusive = true } }
-                            } else {
-                                error = vm.s("adminOnlyNote")
-                                FirebaseAuth.getInstance().signOut()
+                                nav.navigate(vm.routeForRole(role)) { popUpTo("auth_phone") { inclusive = true } }
                             }
                             busy = false
                         }
